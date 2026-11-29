@@ -44,7 +44,8 @@ test("weather: calm vs severe", () => {
 });
 
 test("budget scales with claim value within bounds", () => {
-  assert.equal(evidenceBudget(600, 0.1), 0.06);
+  assert.equal(evidenceBudget(600, 0.1), 0.1);
+  assert.equal(evidenceBudget(250, 0.1), 0.05);
   assert.equal(evidenceBudget(50, 0.1), 0.02);
   assert.equal(evidenceBudget(100000, 0.1), 0.1);
 });

@@ -20,7 +20,7 @@ const { values: a } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     simulate: { type: "boolean", default: false },
     scenario: { type: "string", default: "weather-excuse" },
-    sources: { type: "string", default: "3" },
+    sources: { type: "string", default: "4" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -31,7 +31,7 @@ if (a.help || !a.flight) {
   --name "<passenger>"  --airline "<name>"  --booking <ref>
   --km <distance>       if an airport is not in the built-in table
   --eu-carrier          the airline is EU/UK based (needed for flights INTO the EU/UK)
-  --sources <n>         how many independent providers to ask (default 3)
+  --sources <n>         how many independent providers to ask (default 4)
   --dry-run             free: show the Telegraph price, pay nothing
   --simulate            no wallet: simulated data, clearly labelled
   --scenario <name>     with --simulate: weather-excuse | on-time | real-storm`);
@@ -75,7 +75,7 @@ function emit(e) {
 }
 
 try {
-  const result = await runClaim(trip, { provider, privateKey: process.env.EVM_PRIVATE_KEY, emit, sources: Number(a.sources) || 3 });
+  const result = await runClaim(trip, { provider, privateKey: process.env.EVM_PRIVATE_KEY, emit, sources: Number(a.sources) || 4 });
   await mkdir("claims", { recursive: true });
   const base = `claims/${trip.flight}-${trip.date}${provider.simulated ? "-SIMULATED" : ""}`;
   await writeFile(`${base}.json`, JSON.stringify(result, null, 2));

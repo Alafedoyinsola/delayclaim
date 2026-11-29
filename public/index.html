@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DelayClaim · an agent that builds your flight-delay case</title>
+<meta name="description" content="DelayClaim buys independent, verifiable evidence through Telegraph and drafts your EU261/UK261 compensation claim.">
+<style>
+  :root {
+    --paper: #f4f1ea; --card: #fffdf8; --ink: #1c1b19; --muted: #6b665c; --line: #d9d3c5;
+    --accent: #0f5c4d; --accent-soft: #dcebe6; --warn: #a2580b; --warn-soft: #f6e7d3; --bad: #9b2c2c; --bad-soft: #f5dede;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  a { color: var(--accent); }
+  h1, h2, h3 { line-height: 1.15; margin: 0; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 28px; }
+  .brand { font-family: var(--mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-size: clamp(28px, 4.4vw, 46px); max-width: 17ch; margin-top: 6px; letter-spacing: -.02em; }
+  .tagline { color: var(--muted); max-width: 52ch; margin: 10px 0 0; }
+
+  .mode { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--card); padding: 3px; }
+  .mode button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font: 600 13px var(--sans); color: var(--muted); cursor: pointer; }
+  .mode button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .mode button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Boarding pass */
+  .pass { display: grid; grid-template-columns: 1fr 230px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 0 var(--line), 0 18px 40px -28px rgba(0,0,0,.35); overflow: hidden; }
+  .pass-main { padding: 22px 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 18px; }
+  .pass-stub { border-left: 2px dashed var(--line); padding: 22px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; background: linear-gradient(180deg, var(--card), #f8f4ea); position: relative; }
+  .pass-stub::before, .pass-stub::after { content: ""; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); }
+  .pass-stub::before { top: -11px; } .pass-stub::after { bottom: -11px; }
+  label { display: block; font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  input, select { width: 100%; font: 600 20px var(--mono); color: var(--ink); background: transparent; border: 0; border-bottom: 2px solid var(--line); padding: 4px 0 6px; outline: none; text-transform: uppercase; }
+  input:focus, select:focus { border-color: var(--accent); }
+  input.plain { text-transform: none; font-size: 16px; font-family: var(--sans); }
+  .wide { grid-column: span 2; }
+  .check { grid-column: span 4; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+  .check input { width: auto; }
+  label.check { font: 14px var(--sans); letter-spacing: 0; text-transform: none; margin: 0; }
+  .route { grid-column: span 4; display: flex; align-items: center; gap: 12px; font-family: var(--mono); color: var(--muted); font-size: 13px; min-height: 20px; }
+  .route .plane { flex: 1; border-top: 1px dashed var(--line); position: relative; }
+  .go { width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 700 16px var(--sans); padding: 14px; cursor: pointer; }
+  .go:disabled { opacity: .55; cursor: progress; }
+  .go:focus-visible, .mode button:focus-visible { outline: 3px solid #e2b33c; outline-offset: 2px; }
+  .stub-note { font-size: 12px; color: var(--muted); }
+  #scenarioWrap select { font-size: 14px; text-transform: none; font-family: var(--sans); }
+  .error { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--bad-soft); color: var(--bad); font-weight: 600; display: none; }
+
+  .sim-banner { display: none; margin: 18px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: 14px; }
+
+  /* Case */
+  #case { display: none; margin-top: 28px; grid-template-columns: 1.05fr 1fr; gap: 22px; align-items: start; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .panel h2 { font-size: 13px; font-family: var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; display: flex; justify-content: space-between; }
+  .log { display: flex; flex-direction: column; gap: 10px; }
+  .line { font-size: 14px; color: var(--muted); padding-left: 14px; border-left: 2px solid var(--line); animation: in .3s ease-out; }
+  .line.decision { color: var(--ink); border-color: var(--warn); }
+  .receipt { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 16px; font-family: var(--mono); font-size: 13px; animation: in .35s ease-out; }
+  .receipt::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--line); }
+  .receipt.pending::before { background: repeating-linear-gradient(180deg, var(--warn) 0 6px, transparent 6px 10px); animation: pulse 1s infinite; }
+  .receipt.ok::before { background: var(--accent); }
+  .receipt.dissent::before { background: var(--bad); }
+  .receipt.fail::before { background: var(--bad); }
+  .receipt .row { display: flex; justify-content: space-between; gap: 10px; }
+  .receipt .what { font-family: var(--sans); font-weight: 700; font-size: 14px; }
+  .receipt .finding { margin-top: 4px; color: var(--ink); font-family: var(--sans); }
+  .receipt .hash { color: var(--muted); font-size: 11px; margin-top: 6px; overflow-wrap: anywhere; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--paper); color: var(--muted); white-space: nowrap; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  .meter { margin-bottom: 18px; }
+  .meter .bar { height: 10px; background: var(--paper); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+  .meter .fill { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  .meter .nums { display: flex; justify-content: space-between; font: 13px var(--mono); margin-top: 6px; }
+  .stake { font-size: 14px; margin-bottom: 6px; }
+
+  .sources { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 8px; min-height: 30px; }
+  .dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--mono); color: #fff; background: var(--line); animation: in .3s; }
+  .dot.yes { background: var(--accent); } .dot.no { background: var(--bad); }
+  .consensus-text { font-size: 15px; font-weight: 600; min-height: 22px; }
+  .strength { display: inline-block; margin-left: 6px; font: 700 11px var(--mono); letter-spacing: .1em; padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); vertical-align: 2px; }
+  .strength.weak { background: var(--warn-soft); color: var(--warn); }
+
+  .verdict { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--line); display: none; }
+  .stamp { display: inline-block; transform: rotate(-4deg); border: 4px double var(--accent); color: var(--accent); padding: 8px 16px; border-radius: 8px; font: 800 clamp(26px, 4vw, 38px) var(--mono); letter-spacing: .04em; animation: stamp .35s cubic-bezier(.2,1.6,.5,1); }
+  .stamp.no { border-color: var(--bad); color: var(--bad); font-size: 22px; }
+  @keyframes stamp { from { transform: rotate(-4deg) scale(1.6); opacity: 0; } }
+  .verdict p { margin: 12px 0 0; }
+  .wx { margin-top: 16px; padding: 14px; border-radius: 12px; display: none; }
+  .wx.calm { background: var(--accent-soft); } .wx.severe { background: var(--warn-soft); }
+  .wx h3 { font-size: 15px; margin-bottom: 4px; }
+  .wx ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+
+  #letterWrap { display: none; margin-top: 22px; }
+  .letter { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: clamp(20px, 4vw, 44px); box-shadow: 0 20px 40px -30px rgba(0,0,0,.4); font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+  .letter h1 { font-size: 24px; margin-bottom: 14px; max-width: none; }
+  .letter h2 { font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 28px 0 10px; }
+  .letter table { width: 100%; border-collapse: collapse; font: 13px var(--sans); }
+  .letter th, .letter td { text-align: left; border-bottom: 1px solid var(--line); padding: 6px 6px 6px 0; vertical-align: top; }
+  .letter code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+  .letter blockquote { margin: 14px 0; padding: 10px 14px; border-left: 3px solid var(--warn); background: var(--warn-soft); font-family: var(--sans); font-size: 14px; }
+  .letter hr { border: 0; border-top: 1px dashed var(--line); margin: 28px 0; }
+  .letter ol, .letter ul { font-size: 14px; }
+  .actions { display: flex; gap: 10px; margin: 0 0 12px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px 14px; font: 600 14px var(--sans); cursor: pointer; color: var(--ink); }
+
+  .how { margin-top: 48px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .how div { border-top: 2px solid var(--ink); padding-top: 10px; font-size: 14px; color: var(--muted); }
+  .how b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+  footer { margin-top: 36px; font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .pass { grid-template-columns: 1fr; }
+    .pass-stub { border-left: 0; border-top: 2px dashed var(--line); }
+    .pass-stub::before, .pass-stub::after { display: none; }
+    .pass-main { grid-template-columns: 1fr 1fr; }
+    .wide, .check, .route { grid-column: span 2; }
+    #case { grid-template-columns: 1fr; }
+    .how { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="brand">DelayClaim · Telegraph agent</div>
+      <h1>The airline has a legal team. You have an agent.</h1>
+      <p class="tagline">Enter a delayed flight. The agent buys independent, verifiable evidence from several competing providers for a few cents, tests the airline's excuse, and drafts your EU261 / UK261 claim with every receipt attached.</p>
+    </div>
+    <div class="mode" role="group" aria-label="Mode">
+      <button type="button" id="modeSim" aria-pressed="true">Simulation</button>
+      <button type="button" id="modeLive" aria-pressed="false">Live testnet</button>
+    </div>
+  </header>
+
+  <form id="form" class="pass" autocomplete="off" novalidate>
+    <div class="pass-main">
+      <div><label for="flight">Flight</label><input id="flight" name="flight" value="BA117" maxlength="8" required></div>
+      <div><label for="date">Date</label><input id="date" name="date" type="date" required></div>
+      <div><label for="from">From</label><input id="from" name="from" value="LHR" maxlength="3" list="airports" required></div>
+      <div><label for="to">To</label><input id="to" name="to" value="JFK" maxlength="3" list="airports" required></div>
+      <div class="route" id="route" aria-live="polite"></div>
+      <div class="wide"><label for="name">Passenger</label><input class="plain" id="name" name="name" placeholder="Your name"></div>
+      <div class="wide"><label for="airline">Airline</label><input class="plain" id="airline" name="airline" placeholder="e.g. British Airways"></div>
+      <label class="check"><input type="checkbox" id="euCarrier" name="euCarrier"> The airline is EU or UK based (needed for flights into Europe)</label>
+    </div>
+    <div class="pass-stub">
+      <div id="scenarioWrap">
+        <label for="scenario">Scenario</label>
+        <select id="scenario" name="scenario">
+          <option value="weather-excuse">Airline blames weather</option>
+          <option value="real-storm">Real storm, cancelled</option>
+          <option value="on-time">Flight was on time</option>
+        </select>
+      </div>
+      <div class="stub-note" id="stubNote">Simulation: nothing is paid.</div>
+      <button class="go" id="go" type="submit">Build my case →</button>
+    </div>
+  </form>
+  <datalist id="airports"></datalist>
+  <div class="error" id="error" role="alert"></div>
+  <div class="sim-banner" id="simBanner">⚠ Simulation mode. Data and receipts are fake. Switch to <b>Live testnet</b> for real Telegraph purchases.</div>
+
+  <section id="case" aria-live="polite">
+    <div class="panel">
+      <h2><span>Evidence ledger</span><span id="count">0 purchases</span></h2>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="panel">
+      <h2><span>Case file</span><span id="netTag"></span></h2>
+      <div class="stake" id="stake"></div>
+      <div class="meter">
+        <div class="bar"><div class="fill" id="fill"></div></div>
+        <div class="nums"><span id="spent">$0.00 spent</span><span id="budget">budget —</span></div>
+      </div>
+      <label>Independent sources</label>
+      <div class="sources" id="sources"></div>
+      <div class="consensus-text" id="consensus"></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="wx" id="wx"></div>
+    </div>
+  </section>
+
+  <section id="letterWrap">
+    <div class="actions">
+      <button class="btn" id="copy" type="button">Copy letter</button>
+      <button class="btn" id="download" type="button">Download .md</button>
+    </div>
+    <article class="letter" id="letter"></article>
+  </section>
+
+  <section class="how" aria-label="How it works">
+    <div><b>1 · Prices the case</b>Works out what you could be owed, and sets an evidence budget of about 0.02% of it.</div>
+    <div><b>2 · Asks several sources</b>Buys flight reports from competing, ranked Telegraph providers in parallel.</div>
+    <div><b>3 · Tests the excuse</b>If the airline blames weather, it buys independent weather data for both airports.</div>
+    <div><b>4 · Writes the claim</b>Applies EU261 / UK261 rules and attaches every receipt so anyone can verify it.</div>
+  </section>
+  <footer>
+    Evidence bought through the <a href="https://docs.telegraphprotocol.com/" target="_blank" rel="noopener">Telegraph</a> intelligence network (testnet). Hackathon prototype, not legal advice.
+    <span id="nodeInfo"></span>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let mode = "sim", config = { live: false, airports: [] }, airports = {}, lastClaim = "", es = null;
+
+// Yesterday by default: you can only claim for a flight that has happened.
+const y = new Date(Date.now() - 864e5); $("date").value = y.toISOString().slice(0, 10); $("date").max = new Date().toISOString().slice(0, 10);
+
+fetch("/api/config").then((r) => r.json()).then((c) => {
+  config = c;
+  airports = Object.fromEntries(c.airports.map((a) => [a.code, a]));
+  $("airports").innerHTML = c.airports.map((a) => `<option value="${a.code}">${esc(a.name)}</option>`).join("");
+  if (!c.live) { $("modeLive").disabled = true; $("modeLive").title = "This server has no wallet configured"; }
+  $("nodeInfo").textContent = ` Node: ${c.node}`;
+  showRoute();
+});
+
+function setMode(m) {
+  mode = m;
+  $("modeSim").setAttribute("aria-pressed", m === "sim");
+  $("modeLive").setAttribute("aria-pressed", m === "live");
+  $("scenarioWrap").style.display = m === "sim" ? "" : "none";
+  $("stubNote").textContent = m === "sim" ? "Simulation: nothing is paid." : "Live: the agent pays a few cents of testnet USDC.";
+}
+$("modeSim").onclick = () => setMode("sim");
+$("modeLive").onclick = () => setMode("live");
+
+function showRoute() {
+  const f = airports[$("from").value.toUpperCase()], t = airports[$("to").value.toUpperCase()];
+  $("route").innerHTML = f && t ? `<span>${esc(f.name)}</span><span class="plane"></span><span>✈</span><span class="plane"></span><span>${esc(t.name)}</span>` : "";
+}
+$("from").oninput = $("to").oninput = showRoute;
+
+function md(src) {
+  // Tiny Markdown renderer for our own letter: headings, bold, code, links, tables, lists, quotes.
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out = []; const lines = src.split("\n"); let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.startsWith("|")) {
+      const rows = []; while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      const cells = (r) => r.slice(1, -1).split("|").map((c) => c.trim());
+      out.push("<table><thead><tr>" + cells(rows[0]).map((c) => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        rows.slice(2).map((r) => "<tr>" + cells(r).map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+      continue;
+    }
+    if (/^\d+\. /.test(l) || l.startsWith("- ")) {
+      const ordered = /^\d+\. /.test(l); const items = [];
+      while (i < lines.length && (ordered ? /^\d+\. /.test(lines[i]) : lines[i].startsWith("- "))) items.push(lines[i++].replace(/^(\d+\. |- )/, ""));
+      out.push(`<${ordered ? "ol" : "ul"}>` + items.map((x) => `<li>${inline(x)}</li>`).join("") + `</${ordered ? "ol" : "ul"}>`);
+      continue;
+    }
+    if (l.startsWith("# ")) out.push(`<h1>${inline(l.slice(2))}</h1>`);
+    else if (l.startsWith("## ")) out.push(`<h2>${inline(l.slice(3))}</h2>`);
+    else if (l.startsWith("> ")) out.push(`<blockquote>${inline(l.slice(2))}</blockquote>`);
+    else if (l === "---") out.push("<hr>");
+    else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    i++;
+  }
+  return out.join("");
+}
+
+function reset() {
+  $("case").style.display = "grid"; $("letterWrap").style.display = "none";
+  $("log").innerHTML = ""; $("sources").innerHTML = ""; $("consensus").innerHTML = ""; $("stake").textContent = "";
+  $("verdict").style.display = "none"; $("wx").style.display = "none"; $("error").style.display = "none";
+  $("fill").style.width = "0"; $("spent").textContent = "$0.00 spent"; $("budget").textContent = "budget —"; $("count").textContent = "0 purchases";
+}
+
+let spent = 0, budget = 0, purchases = 0;
+function money() {
+  $("spent").textContent = `$${spent.toFixed(2)} spent`;
+  $("fill").style.width = budget ? Math.min(100, (spent / budget) * 100) + "%" : "0";
+  $("count").textContent = `${purchases} purchase${purchases === 1 ? "" : "s"}`;
+}
+function logLine(text, cls = "") { const d = document.createElement("div"); d.className = "line " + cls; d.textContent = text; $("log").append(d); }
+
+function finding(e) {
+  const r = e.result || {};
+  if (e.intent.startsWith("TRAVEL")) {
+    const s = r.status || (r.disrupted ? "disrupted" : "not disrupted");
+    return `${s}${r.delay_minutes ? ` · ${r.delay_minutes} min` : ""}${r.reason ? ` · “${r.reason}”` : ""}`;
+  }
+  return `${r.condition ?? "?"} · ${r.precipitation_mm ?? "?"} mm precipitation`;
+}
+
+const handlers = {
+  mode: (e) => { $("simBanner").style.display = e.simulated ? "block" : "none"; $("netTag").textContent = e.simulated ? "simulated" : config.network; },
+  step: (e) => logLine(e.text),
+  decision: (e) => logLine(e.text, "decision"),
+  budget: (e) => { budget = e.budget; $("budget").textContent = `budget $${e.budget.toFixed(2)}`; $("stake").innerHTML = `Up to <b>${esc(e.stake)}</b> at stake. The agent will spend at most <b>$${e.budget.toFixed(2)}</b> proving it.`; money(); },
+  providers: (e) => logLine(`${e.count} ranked providers serve ${e.intent}.`),
+  buying: (e) => {
+    const d = document.createElement("div"); d.className = "receipt pending"; d.id = "r-" + CSS.escape(e.id);
+    d.innerHTML = `<div class="row"><span class="what">${esc(e.label)}</span><span class="tag">$${e.price.toFixed(2)}</span></div>
+      <div class="finding muted">${esc(e.provider)}${e.rank ? ` · rank #${e.rank}` : ""} · paying…</div>`;
+    $("log").append(d);
+  },
+  bought: (e) => {
+    purchases++; spent += e.price || 0; money();
+    const d = document.getElementById("r-" + CSS.escape(e.id)); if (!d) return;
+    const travel = e.intent.startsWith("TRAVEL");
+    d.className = "receipt " + (travel && e.result && e.result.disrupted === false ? "dissent" : "ok");
+    const link = e.simulated ? "simulated receipt" : `<a href="${config.node}/engine/v1/signal/${encodeURIComponent(e.signal_hash)}" target="_blank" rel="noopener">verify ↗</a>`;
+    d.innerHTML = `<div class="row"><span class="what">${esc(e.label)}</span><span class="tag">$${(e.price || 0).toFixed(2)} · ${link}</span></div>
+      <div class="finding">${esc(finding(e))}</div>
+      <div class="hash">${esc(e.provider)}${e.rank ? ` · rank #${e.rank}` : ""} · ${esc(e.receipt?.receipt_hash || e.signal_hash)}</div>`;
+    if (travel && e.result && typeof e.result.disrupted === "boolean") {
+      const dot = document.createElement("div"); dot.className = "dot " + (e.result.disrupted ? "yes" : "no");
+      dot.textContent = e.result.disrupted ? "✓" : "✕"; dot.title = `${e.provider}: ${finding(e)}`; $("sources").append(dot);
+    }
+  },
+  skip: (e) => logLine(e.text),
+  failed: (e) => { const d = document.getElementById("r-" + CSS.escape(e.id)); if (d) { d.className = "receipt fail"; d.querySelector(".finding").textContent = `Failed: ${e.text}`; } },
+  consensus: (e) => {
+    $("consensus").innerHTML = e.verdict ? `${esc(e.explanation)} <span class="strength ${e.strength === "weak" ? "weak" : ""}">${esc(e.strength.toUpperCase())}</span>` : esc(e.explanation);
+  },
+  assessment: (e) => {
+    const v = $("verdict"); v.style.display = "block";
+    v.innerHTML = e.eligible
+      ? `<div class="stamp">CLAIM ${esc(e.amount_display)}</div><p>${esc(e.explanation)}</p>`
+      : `<div class="stamp no">NO CLAIM</div><p>${esc(e.explanation)}</p>`;
+  },
+  weather: (e) => {
+    const w = $("wx"); w.style.display = "block"; w.className = "wx " + e.verdict;
+    w.innerHTML = `<h3>${e.verdict === "calm" ? "Weather excuse contradicted" : e.verdict === "severe" ? "Weather excuse supported" : "Weather unknown"}</h3>
+      <div>${esc(e.explanation)}</div>${e.lines ? `<ul>${e.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}`;
+  },
+  claim: (e) => { lastClaim = e.markdown; $("letter").innerHTML = md(e.markdown); $("letterWrap").style.display = "block"; },
+  done: (e) => logLine(`Done: ${e.purchases} purchases, $${e.spent.toFixed(2)} of $${e.budget.toFixed(2)} budget.`, "decision"),
+  result: (e) => { if (!e.result.claim && e.result.assessment?.decision === "not_covered") { const v = $("verdict"); v.style.display = "block"; v.innerHTML = `<div class="stamp no">NOT COVERED</div><p>${esc(e.result.assessment.explanation)}</p>`; } },
+  error: (e) => { $("error").textContent = e.text; $("error").style.display = "block"; },
+};
+
+$("form").onsubmit = (ev) => {
+  ev.preventDefault();
+  if (es) es.close();
+  reset(); spent = 0; budget = 0; purchases = 0;
+  const f = new FormData($("form"));
+  const q = new URLSearchParams({ flight: f.get("flight"), from: f.get("from"), to: f.get("to"), date: f.get("date"), name: f.get("name") || "", airline: f.get("airline") || "", euCarrier: $("euCarrier").checked ? "1" : "0", mode, scenario: f.get("scenario") });
+  $("go").disabled = true; $("go").textContent = "Building case…";
+  es = new EventSource("/api/claim?" + q);
+  const finish = () => { es.close(); $("go").disabled = false; $("go").textContent = "Build my case →"; };
+  es.onmessage = (m) => { const e = JSON.parse(m.data); (handlers[e.type] || (() => {}))(e); if (e.type === "result" || e.type === "error") finish(); };
+  es.onerror = () => { finish(); };
+};
+
+$("copy").onclick = () => navigator.clipboard.writeText(lastClaim).then(() => ($("copy").textContent = "Copied ✓"));
+$("download").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lastClaim], { type: "text/markdown" }));
+  a.download = `claim-${$("flight").value.toUpperCase()}-${$("date").value}.md`; a.click();
+};
+setMode("sim");
+</script>
+</body>
+</html>

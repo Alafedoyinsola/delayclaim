@@ -78,11 +78,11 @@ export function weatherVerdict(observations) {
 }
 
 /**
- * Value-of-information budget: spend at most ~0.01% of what the claim is worth on proof,
+ * Value-of-information budget: spend at most ~0.02% of what the claim is worth on proof,
  * never less than enough for two sources, never more than the hard cap.
  */
 export function evidenceBudget(claimValue, hardCapUsd) {
-  const raw = claimValue * 0.0001;
+  const raw = claimValue * 0.0002;
   return Math.round(Math.min(hardCapUsd, Math.max(0.02, raw)) * 100) / 100;
 }
 

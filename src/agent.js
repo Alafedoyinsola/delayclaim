@@ -48,7 +48,7 @@ export function validateTrip(input) {
  * @param {object} trip      validated trip (see validateTrip)
  * @param {object} opts      { provider, privateKey, emit, maxSpendUsd, sources }
  */
-export async function runClaim(trip, { provider, privateKey, emit = () => {}, maxSpendUsd = 0.1, sources = 3 }) {
+export async function runClaim(trip, { provider, privateKey, emit = () => {}, maxSpendUsd = 0.1, sources = 4 }) {
   const purchases = [];
   let spent = 0;
   const simulated = Boolean(provider.simulated);
@@ -100,6 +100,13 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
       emit({ type: "bought", ...record });
       return record;
     } catch (e) {
+      if (/failed with 402/.test(e.message)) {
+        // The payment itself was refused (e.g. empty wallet): nothing was paid, and every other
+        // provider would refuse it too, so release the reservation and stop the whole run.
+        spent -= q.price_usd;
+        emit({ type: "failed", id, intent, provider: miner?.name, text: "Payment refused: nothing was paid." });
+        throw new Error("Payment refused by Telegraph. Is the wallet funded with Base Sepolia test USDC? Nothing was paid.");
+      }
       // On Base Sepolia a settled-but-failed request is not auto-refunded; keep the reservation (honest accounting).
       emit({ type: "failed", id, intent, provider: miner?.name, text: e.message.slice(0, 200) });
       return null;
