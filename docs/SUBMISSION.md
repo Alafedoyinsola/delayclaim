@@ -12,8 +12,8 @@ Working copy of what goes into the H2 submission form. Fill the `TODO`s before s
 | Intents bought | `TRAVEL_DISRUPTION_GENERAL`, `WEATHER_FORECAST_VERIFY_GENERAL` |
 | Network | Telegraph testnet node `https://devnode.telegraphprotocol.com`, x402 on Base Sepolia (`eip155:84532`) |
 | Live app | TODO: Render URL |
-| Repository | TODO: GitHub URL |
-| GitHub user who starred `telegraphprotocol/bounties` | TODO |
+| Repository | https://github.com/Alafedoyinsola/delayclaim |
+| GitHub user who starred `telegraphprotocol/bounties` | Alafedoyinsola (verified starred) |
 | Team / contact | TODO |
 
 ## 2. Short commercial summary (the five questions)

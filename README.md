@@ -50,7 +50,7 @@ Verify any of them: `https://devnode.telegraphprotocol.com/engine/v1/signal/<sig
 Requirements: **Node.js 20+**.
 
 ```bash
-git clone <this repo>
+git clone https://github.com/Alafedoyinsola/delayclaim.git
 cd delayclaim
 npm install
 npm test                 # 23 tests: EU261/UK261 rules, consensus, budget, agent flow
