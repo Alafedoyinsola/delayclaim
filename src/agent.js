@@ -12,7 +12,7 @@
 
 import { AIRPORTS } from "./airports.js";
 import { assess } from "./compensation.js";
-import { consensus, weatherVerdict, evidenceBudget, worthCorroborating, WEATHER_EXCUSE } from "./evidence.js";
+import { consensus, classifyAnswer, weatherVerdict, evidenceBudget, worthCorroborating, WEATHER_EXCUSE } from "./evidence.js";
 import { draftClaim } from "./claim.js";
 
 export const TRAVEL_INTENT = "TRAVEL_DISRUPTION_GENERAL";
@@ -95,6 +95,7 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
         price: receipt?.amount_uusdc ? Number(receipt.amount_uusdc) / 1e6 : answer.cost_usd ?? q.price_usd,
         result: answer.result, field_status: answer.field_status,
         signal_hash: answer.signal_hash, receipt,
+        vote: intent.startsWith("TRAVEL") ? classifyAnswer({ result: answer.result, field_status: answer.field_status }) : null,
       };
       purchases.push(record);
       emit({ type: "bought", ...record });

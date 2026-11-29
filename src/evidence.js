@@ -8,14 +8,34 @@ const median = (xs) => {
 
 export const WEATHER_EXCUSE = /weather|storm|snow|fog|wind|thunder|ice|icing|de-?icing|visibility|hurricane|typhoon|rain/i;
 
+// Learned from real testnet answers: many providers only see live feeds. When they say "not disrupted"
+// but admit they can't see the airline's data or the requested date, that is absence of evidence, not
+// evidence of absence. Such answers abstain instead of voting.
+const LIMITATION = /cannot be confirmed|can't be confirmed|could not be confirmed|would not show|no free public feed|not covered by|outside the .*feed|not airborne right now|not in the air at this moment|unable to (verify|confirm)|no data (is )?available|not reported here/i;
+
+/** "yes" | "no" | "inconclusive" | "unusable" for one provider's answer. */
+export function classifyAnswer(a) {
+  if (a.field_status?.disrupted !== "ok" || typeof a.result?.disrupted !== "boolean") return "unusable";
+  if (a.result.disrupted) return "yes";
+  const text = `${a.result.status ?? ""} ${a.result.reason ?? ""}`;
+  return LIMITATION.test(text) ? "inconclusive" : "no";
+}
+
 /**
  * Combine several providers' answers about one flight into a single verdict.
  * @param {Array<{provider:string, result:object, field_status:object}>} answers
  */
 export function consensus(answers) {
-  const valid = answers.filter((a) => a.field_status?.disrupted === "ok" && typeof a.result?.disrupted === "boolean");
+  const votes = answers.map(classifyAnswer);
+  const inconclusive = votes.filter((v) => v === "inconclusive").length;
+  const valid = answers.filter((_, i) => votes[i] === "yes" || votes[i] === "no");
   if (valid.length === 0) {
-    return { verdict: null, strength: "none", sources: 0, agreeing: 0, explanation: "No provider returned a usable verdict." };
+    return {
+      verdict: null, strength: "none", sources: 0, agreeing: 0, inconclusive, votes,
+      explanation: inconclusive
+        ? `${inconclusive} provider(s) answered, but none could actually see this flight's status. No verdict.`
+        : "No provider returned a usable verdict.",
+    };
   }
 
   const yes = valid.filter((a) => a.result.disrupted);
@@ -41,11 +61,15 @@ export function consensus(answers) {
   const notes = [];
   if (spread > 60) notes.push(`Providers disagree on the delay by ${spread} min; using the median.`);
   if (no.length && yes.length) notes.push(`${Math.min(yes.length, no.length)} of ${valid.length} sources dissented.`);
-  if (valid.length < answers.length) notes.push(`${answers.length - valid.length} answer(s) were unusable and ignored.`);
+  if (inconclusive) notes.push(`${inconclusive} answer(s) were inconclusive: the provider said it could not see this flight's real status.`);
+  const unusable = votes.filter((v) => v === "unusable").length;
+  if (unusable) notes.push(`${unusable} answer(s) were unusable and ignored.`);
 
   return {
     verdict: { disrupted, status: cancelled ? "cancelled" : disrupted ? "delayed" : "on time", delay_minutes: delay ?? 0, reason },
     strength,
+    votes,
+    inconclusive,
     sources: valid.length,
     agreeing: majority.length,
     agreement: Math.round(agreement * 100),

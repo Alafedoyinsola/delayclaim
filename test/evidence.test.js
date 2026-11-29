@@ -37,6 +37,25 @@ test("consensus: wide delay spread is not strong", () => {
   assert.notEqual(c.strength, "strong");
 });
 
+test("consensus: real-world 'can't see it' answers abstain instead of voting", () => {
+  // Shapes taken from the first live testnet run.
+  const c = consensus([
+    ans(false, null, "On time", "No known weather, technical, or staffing issues reported for BA117"),
+    { result: { disrupted: null, status: "unverified" }, field_status: { disrupted: "missing" } },
+    ans(false, null, "ok", "No live aircraft is transmitting the callsign right now... what happened on that day cannot be confirmed from it."),
+    ans(false, 0, "No disruption reported", "Airline-side, air-traffic or strike delays would not show in these sources."),
+  ]);
+  assert.deepEqual(c.votes, ["no", "unusable", "inconclusive", "inconclusive"]);
+  assert.equal(c.sources, 1);
+  assert.equal(c.strength, "weak");
+});
+
+test("consensus: all inconclusive -> no verdict", () => {
+  const c = consensus([ans(false, 0, "ok", "cannot be confirmed")]);
+  assert.equal(c.verdict, null);
+  assert.equal(c.inconclusive, 1);
+});
+
 test("weather: calm vs severe", () => {
   assert.equal(weatherVerdict([{ location: "LHR", result: { condition: "partly cloudy", precipitation_mm: 0.4 } }]).verdict, "calm");
   assert.equal(weatherVerdict([{ location: "LHR", result: { condition: "thunderstorm", precipitation_mm: 3 } }]).verdict, "severe");
