@@ -1,0 +1,158 @@
+# DelayClaim
+
+**An agent that builds an evidence-grade flight delay claim by buying proof from competing providers on [Telegraph](https://docs.telegraphprotocol.com/).**
+
+Telegraph Hackathon Season II · Apps & Agents track · [Mission 15: Consumer Automation](https://hackathon.telegraphprotocol.com/missions/consumer-automation)
+
+> Network: **Telegraph testnet**, paid in test USDC on **Base Sepolia**. This is a hackathon prototype, not legal advice.
+
+---
+
+## The problem
+
+Under EU Regulation 261/2004 and the UK's version (UK261), a passenger whose flight arrives 3+ hours late, or is cancelled at short notice, is owed **€250 to €600 (£220 to £520)**. Much of this goes unclaimed because proving the disruption is tedious, and airlines often refuse by citing "extraordinary circumstances" such as weather.
+
+## What DelayClaim does
+
+You enter a flight. An autonomous agent then:
+
+1. **Prices the case.** Works out the maximum you could be owed and sets an evidence budget of about 0.02% of it (capped at $0.10). If the route isn't covered by EU261/UK261 at all, it stops **before spending anything**.
+2. **Buys evidence from several independent providers.** It reads Telegraph's leaderboard for `TRAVEL_DISRUPTION_GENERAL`, buys a first report from the top-ranked provider, then buys corroborating reports from other ranked providers in parallel (`POST /engine/v1/ask/{minerId}`), each paid with x402.
+3. **Forms an honest consensus.** Each answer is classed as *disrupted*, *not disrupted*, *inconclusive* or *unusable*. Providers that say "not disrupted" but admit they cannot actually see the flight do **not** get a vote. The result has a strength score: strong, moderate or weak.
+4. **Stops early when more proof can't help.** If the first report shows a delay far below 3 hours, it stops spending.
+5. **Tests the airline's excuse.** If the reported cause is weather, it buys `WEATHER_FORECAST_VERIFY_GENERAL` observations for both airports. Calm weather is written into the letter as a rebuttal.
+6. **Drafts the claim.** It applies the EU261/UK261 rules (distance bands, long-haul 50% reduction, cancellations, inbound flights on EU/UK carriers) and writes a ready-to-send letter with an appendix listing every purchase, its cost, its receipt hash and a public verification link.
+
+## Why it's different
+
+- **Multi-source, not single-oracle.** Telegraph ranks competing providers; DelayClaim uses that competition as cross-examination.
+- **Honest about uncertainty.** Built from what we saw on the live network (see below), not from what we hoped to see.
+- **Economically rational.** The spend is tied to the value at stake, with a hard cap and an early stop.
+- **Verifiable by anyone.** Every fact links to `GET /engine/v1/signal/{signal_hash}` on the Telegraph node.
+
+## Evidence from the live network
+
+First live run, 29 Nov 2026, flight BA117 LHR→JFK (date 2026-11-28). **6 paid requests, $0.06 total** (wallet balance went from 20.00 to 19.94 test USDC): 4 delivered answers with receipts, and 2 that providers failed upstream after payment settled. Base Sepolia doesn't auto-refund those, so the agent counts them against its budget.
+
+| Provider (leaderboard rank) | Answer | Our classification | Receipt hash |
+|---|---|---|---|
+| ChainSight (#1) | On time, "no known issues reported" | Not disrupted | `0xb01056ca11f794b0febc2557834108055270162f1b7cc3bd27f2f3a9ebcf929f` |
+| VeriReceipt (#4) | `unverified`, no verdict | Unusable | `0x6990ab39d6c1fc100ea485231b08d897825689c0e04c8e4427c0d63a204ae9fb` |
+| TxLens (#2) | Not disrupted, but "cannot be confirmed" for that date | **Inconclusive** | `0x1dc7fec0cf5d451673db3984c6c0523637c0adcd6422a23c8c0584ec6bdc90b0` |
+| PREFLIGHT (#6) | No disruption, but "airline-side delays would not show in these sources" | **Inconclusive** | `0x26dabc4571a73fbb1c428344c79f298e281c53916920bb0a774cb5f2ddc6f381` |
+
+Verify any of them: `https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash>` (signal hashes are in the evidence JSON the CLI saves).
+
+**What we learned:** many testnet providers read *live* feeds (ADS-B, FAA status, METAR) and cannot see a past flight. A naive integration would have reported "3 sources agree: on time, strong evidence", which is false. DelayClaim now reports this run as *1 usable source, weak evidence*. Best results come from checking flights **on the day** they are disrupted.
+
+## Quick start
+
+Requirements: **Node.js 20+**.
+
+```bash
+git clone <this repo>
+cd delayclaim
+npm install
+npm test                 # 23 tests: EU261/UK261 rules, consensus, budget, agent flow
+```
+
+### Try it without a wallet (simulation, clearly labelled)
+
+```bash
+npm start                # web app on http://localhost:3000 (Simulation mode is the default)
+npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-28 --simulate
+```
+
+Scenarios: `--scenario weather-excuse` (default), `real-storm`, `on-time`.
+
+### Free price check against the live network
+
+```bash
+npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-28 --dry-run
+# Telegraph quote for TRAVEL_DISRUPTION_GENERAL: $0.01 per source on eip155:84532. Nothing paid.
+```
+
+### Live run on Telegraph testnet
+
+1. Create a throwaway testnet wallet (saved to `.env`, which git ignores):
+   ```bash
+   npm run wallet
+   ```
+2. Get free test USDC for that address on **Base Sepolia** at <https://faucet.circle.com>. No ETH is needed: x402 payments are signed authorizations and the facilitator pays gas.
+3. Run a claim:
+   ```bash
+   npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-29 --name "Your Name"
+   ```
+   Output: a live log of every purchase, then `claims/<flight>-<date>.md` (the letter) and `.json` (all evidence and receipts).
+
+Or run `npm start` and switch the web app to **Live testnet**.
+
+### CLI options
+
+| Option | Meaning |
+|---|---|
+| `--flight`, `--from`, `--to`, `--date` | Required. IATA airport codes, date as YYYY-MM-DD |
+| `--name`, `--airline`, `--booking` | Optional details for the letter |
+| `--eu-carrier` | The airline is EU/UK based (needed for flights **into** the EU/UK) |
+| `--km <n>` | Distance, if an airport isn't in the built-in table |
+| `--sources <n>` | Providers to consult (default 4) |
+| `--dry-run` | Free price quote only |
+| `--simulate`, `--scenario <name>` | No wallet, fake data, clearly labelled |
+
+## Costs and safety
+
+| | |
+|---|---|
+| Price per provider answer | $0.01 on testnet (dynamic; read from each 402 challenge) |
+| Typical claim | 4–6 purchases, **$0.04–0.06** |
+| Per-claim budget | ~0.02% of the claim value, min $0.02, **hard cap $0.10** |
+| Per-payment cap | `MAX_PAYMENT_UUSDC` (default $0.05), enforced by the x402 client's `spendControls` |
+| Web demo limits | `DEMO_MAX_TOTAL_USD` total (default $1), `DEMO_RUNS_PER_IP_HOUR` live runs per visitor (default 5) |
+| Refused payment | Stops the whole run immediately; nothing is paid |
+| Keys | Private key only in `.env` / server environment; never sent to the browser |
+| Privacy | Telegraph requests are public. DelayClaim sends only flight number, route and date, never the passenger's name |
+
+## How it works
+
+```
+ browser / CLI
+      │  flight, route, date
+      ▼
+ agent.js ── assess ceiling (EU261/UK261) ── not covered? stop, $0 spent
+      │
+      ├─ rankedMiners(TRAVEL_DISRUPTION_GENERAL)   GET /engine/v1/intents/{i}/miners + /leaderboard/miners
+      ├─ quote → buy (x402)  ×1  top-ranked         POST /engine/v1/ask/{minerId}  → 402 → sign → 200 + X-TELEGRAPH-RECEIPT
+      ├─ worth corroborating?  → buy ×3 in parallel
+      ├─ consensus()  yes / no / inconclusive / unusable
+      ├─ assess()  → amount, caveats
+      ├─ weather excuse?  → buy WEATHER_FORECAST_VERIFY_GENERAL ×2
+      └─ draftClaim()  letter + receipts appendix
+```
+
+| File | Role |
+|---|---|
+| `src/telegraph.js` | Telegraph client: ranked providers, free quotes, x402 purchase, receipts, signal lookup |
+| `src/agent.js` | The agent: budget, purchases, early stop, consensus, weather check, letter |
+| `src/evidence.js` | Pure logic: answer classification, consensus, weather verdict, budget |
+| `src/compensation.js` | EU261 / UK261 rules |
+| `src/claim.js` | Claim letter and evidence appendix |
+| `src/simulate.js` | Offline provider with the same interface (for development and demos) |
+| `src/server.js` | Web server; streams agent events to the page with Server-Sent Events |
+| `public/index.html` | The web app |
+
+## Known limitations
+
+- **Testnet only.** Payments are test USDC; no real money moves.
+- **Provider coverage.** Many testnet providers only see live data, so past flights often come back inconclusive. DelayClaim reports that honestly rather than guessing.
+- **Simplified law.** Distance is great-circle between airports; rules for connecting flights, re-routing offers and some notice periods are simplified and flagged in the letter's notes. Not legal advice.
+- **Built-in airport table** of ~40 airports; use `--km` for others.
+- **Base Sepolia payments for failed upstream calls are not auto-refunded** (they are on Ethereum Sepolia via escrow). The agent counts them against the budget honestly.
+- The claim is **drafted**, not sent. The passenger stays in control.
+
+## Contributing
+
+Issues and pull requests are welcome, especially: more airports, connecting-flight rules, and reports of how specific Telegraph providers answer for real flights. If you reproduce a live run, please open an issue with your signal hashes.
+
+## License
+
+MIT

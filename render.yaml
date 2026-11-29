@@ -1,0 +1,24 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# In Render: New → Blueprint → pick this repo. Then set EVM_PRIVATE_KEY in the dashboard
+# (testnet key only). Without it, the site runs in Simulation mode only.
+services:
+  - type: web
+    name: delayclaim
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TELEGRAPH_NODE
+        value: https://devnode.telegraphprotocol.com
+      - key: DEMO_MAX_TOTAL_USD
+        value: "1"
+      - key: DEMO_RUNS_PER_IP_HOUR
+        value: "5"
+      - key: MAX_PAYMENT_UUSDC
+        value: "50000"
+      - key: EVM_PRIVATE_KEY
+        sync: false
