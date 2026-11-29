@@ -273,6 +273,86 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
 .foot .logo { color: var(--ink); display: inline-flex; }
 .legal { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; }
 
+/* ---------- Polish ---------- */
+/* Progress stepper */
+.stepper { display: none; list-style: none; margin: 0; padding: 18px 24px; border-top: 1px solid var(--line); background: #fcfcfd; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: s; }
+.stepper.show { display: grid; }
+.stepper li { position: relative; display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); counter-increment: s; }
+.stepper li::before { content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 12.5px var(--font); background: #fff; border: 1.5px solid var(--line); color: var(--muted); transition: all .3s; }
+.stepper li::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--line); margin-left: 4px; transition: background .4s; }
+.stepper li:last-child::after { display: none; }
+.stepper li small { display: block; font-weight: 500; font-size: 12px; color: #98a2b3; }
+.stepper li.active { color: var(--ink); }
+.stepper li.active::before { border-color: var(--brand); color: var(--brand-700); box-shadow: 0 0 0 5px rgba(16,185,129,.14); animation: ring 1.4s ease-in-out infinite; }
+.stepper li.done { color: var(--ink); }
+.stepper li.done::before { content: "✓"; background: var(--brand); border-color: var(--brand); color: #fff; }
+.stepper li.done::after { background: var(--brand); }
+.stepper li.x::before { content: "!"; border-color: var(--red); color: var(--red-700); }
+.stepper li.skipped::before { content: "–"; background: var(--bg-soft); }
+.stepper li.skipped small::after { content: " · not needed"; }
+@keyframes ring { 50% { box-shadow: 0 0 0 9px rgba(16,185,129,.06); } }
+
+/* Example chips */
+.examples { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 24px 4px; margin-top: -6px; }
+.examples span { font-size: 13px; color: var(--muted); margin-right: 2px; }
+.ex { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 500 13px var(--font); color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .2s; }
+.ex b { font-family: var(--mono); font-weight: 600; }
+.ex:hover { border-color: var(--brand); color: var(--brand-700); background: var(--brand-50); }
+.ex:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(16,185,129,.3); }
+
+/* Inline validation */
+.input.invalid { border-color: var(--red); box-shadow: 0 0 0 4px rgba(239,68,68,.12); }
+.hint.err { color: var(--red-700); }
+
+/* Hero card: rows build up like a live run */
+.hc-row { opacity: 0; animation: hcIn .5s ease-out forwards; }
+.hc-row:nth-child(1) { animation-delay: .5s; } .hc-row:nth-child(2) { animation-delay: .9s; } .hc-row:nth-child(3) { animation-delay: 1.3s; } .hc-row:nth-child(4) { animation-delay: 1.7s; }
+.hc-foot { opacity: 0; animation: hcIn .6s ease-out 2.2s forwards; }
+@keyframes hcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.hero-glow { position: absolute; width: 420px; height: 420px; right: 6%; top: 18%; border-radius: 50%; background: radial-gradient(circle, rgba(16,185,129,.28), transparent 65%); filter: blur(30px); animation: drift 9s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes drift { to { transform: translate(-40px, 30px) scale(1.08); } }
+
+/* Partner strip */
+.partners { padding: 56px 0 8px; }
+.partners p { text-align: center; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.partners ul { list-style: none; display: flex; justify-content: center; align-items: center; gap: 44px; flex-wrap: wrap; padding: 0; margin: 22px 0 0; }
+.partners li { display: inline-flex; align-items: center; gap: 9px; color: #7a8599; font-weight: 700; font-size: 17px; letter-spacing: -.01em; filter: grayscale(1); opacity: .85; transition: all .25s; }
+.partners li:hover { filter: none; opacity: 1; color: var(--ink); }
+.partners li i { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-style: normal; font-size: 12px; color: #fff; background: #475467; }
+
+/* Scroll reveal */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* Mobile menu */
+.menu-btn { display: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; place-items: center; }
+.menu-btn svg { width: 20px; height: 20px; }
+.menu-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(16,185,129,.45); }
+.mobile-menu { display: none; border-top: 1px solid var(--line-dark); padding: 10px 16px 18px; }
+.mobile-menu.open { display: block; }
+.mobile-menu a { display: block; padding: 12px 8px; color: #d0d7e2; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,.06); }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14.5px; font-weight: 500; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: all .3s cubic-bezier(.2,.8,.2,1); z-index: 100; display: flex; gap: 10px; align-items: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast i { width: 20px; height: 20px; border-radius: 50%; background: var(--brand); display: grid; place-items: center; font-style: normal; font-size: 12px; }
+
+/* Empty state before the first run */
+.preview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0 24px 24px; }
+.preview.hide { display: none; }
+.pv { border: 1px dashed #d0d5dd; border-radius: 14px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; background: #fcfcfd; }
+.pv .icon { width: 36px; height: 36px; margin: 0; border-radius: 10px; }
+.pv .icon svg { width: 18px; height: 18px; }
+.pv b { display: block; font-size: 14px; }
+.pv span { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; margin-top: 2px; }
+
+@media (max-width: 1024px) {
+  .stepper { grid-template-columns: 1fr 1fr; }
+  .stepper li::after { display: none; }
+  .menu-btn { display: grid; }
+  .nav-cta .btn { display: none; }
+  .preview { grid-template-columns: 1fr; }
+}
 @media (max-width: 1024px) {
   .hero .container { grid-template-columns: 1fr; }
   .hero-card { transform: none; max-width: 520px; }
@@ -294,7 +374,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
   .form-foot .btn { width: 100%; }
 }
 @media (max-width: 480px) { .field, .field.w4 { grid-column: span 12; } .hero-ctas .btn { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .hc-row, .hc-foot, .reveal { opacity: 1 !important; transform: none !important; } }
 </style>
 </head>
 <body>
@@ -328,11 +408,22 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
     <div class="nav-cta">
       <span class="badge-net"><i></i>Telegraph testnet</span>
       <a href="#console" class="btn btn-primary btn-sm">Start a claim</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#console">Start a claim</a>
+    <a href="#how">How it works</a>
+    <a href="#why">Why DelayClaim</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://docs.telegraphprotocol.com/" target="_blank" rel="noopener">Telegraph docs</a>
   </div>
 </nav>
 
 <header class="hero" id="top">
+  <div class="hero-glow" aria-hidden="true"></div>
   <div class="container">
     <div>
       <span class="eyebrow"><b>NEW</b>Evidence-grade claims, powered by Telegraph</span>
@@ -382,8 +473,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
       </div>
 
       <form id="form" class="form" autocomplete="off" novalidate>
-        <div class="field"><label for="flight">Flight number</label><input class="input code" id="flight" name="flight" value="BA117" maxlength="8" required></div>
-        <div class="field"><label for="date">Flight date</label><input class="input" id="date" name="date" type="date" required></div>
+        <div class="field"><label for="flight">Flight number</label><input class="input code" id="flight" name="flight" value="BA117" maxlength="8" required><div class="hint" id="flightHint"></div></div>
+        <div class="field"><label for="date">Flight date</label><input class="input" id="date" name="date" type="date" required><div class="hint" id="dateHint"></div></div>
         <div class="field"><label for="from">From</label><input class="input code" id="from" name="from" value="LHR" maxlength="3" list="airports" required><div class="hint" id="fromHint"></div></div>
         <div class="field"><label for="to">To</label><input class="input code" id="to" name="to" value="JFK" maxlength="3" list="airports" required><div class="hint" id="toHint"></div></div>
         <div class="field w4"><label for="name">Passenger name <span class="opt">(optional)</span></label><input class="input" id="name" name="name" placeholder="As on your booking"></div>
@@ -402,7 +493,27 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
           <button class="btn btn-primary btn-lg" id="go" type="submit"><span class="spinner"></span><span id="goText">Build my case</span><svg class="arrow"><use href="#i-arrow"/></svg></button>
         </div>
       </form>
+      <div class="examples" aria-label="Example flights">
+        <span>Try an example:</span>
+        <button type="button" class="ex" data-f="BA117" data-from="LHR" data-to="JFK"><b>BA117</b> London → New York</button>
+        <button type="button" class="ex" data-f="AF1234" data-from="CDG" data-to="MAD"><b>AF1234</b> Paris → Madrid</button>
+        <button type="button" class="ex" data-f="KL1001" data-from="AMS" data-to="LHR"><b>KL1001</b> Amsterdam → London</button>
+        <button type="button" class="ex" data-f="BA75" data-from="LOS" data-to="LHR" data-eu="1"><b>BA75</b> Lagos → London</button>
+      </div>
       <datalist id="airports"></datalist>
+
+      <div class="preview" id="preview">
+        <div class="pv"><div class="icon"><svg><use href="#i-layers"/></svg></div><div><b>Independent evidence</b><span>Reports bought from several ranked providers, each with a receipt.</span></div></div>
+        <div class="pv"><div class="icon"><svg><use href="#i-scale"/></svg></div><div><b>A clear verdict</b><span>What you're owed under EU261 / UK261, and how strong the case is.</span></div></div>
+        <div class="pv"><div class="icon"><svg><use href="#i-doc"/></svg></div><div><b>A ready-to-send letter</b><span>Drafted for you, with every receipt attached as an appendix.</span></div></div>
+      </div>
+
+      <ol class="stepper" id="stepper" aria-label="Agent progress">
+        <li data-s="price">Price the case<small>Budget from stake</small></li>
+        <li data-s="evidence">Gather evidence<small>Several providers</small></li>
+        <li data-s="weather">Test the excuse<small>Weather check</small></li>
+        <li data-s="claim">Draft the claim<small>EU261 / UK261</small></li>
+      </ol>
 
       <div class="alert alert-warn" id="simBanner" role="status">⚠ <span><b>Simulation mode.</b> Data and receipts are fake. Switch to <b>Live testnet</b> for real Telegraph purchases.</span></div>
       <div class="alert alert-error" id="error" role="alert"></div>
@@ -439,6 +550,19 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
     </div>
   </div>
 </section>
+
+<div class="partners">
+  <div class="container">
+    <p>Built on open infrastructure</p>
+    <ul>
+      <li><i>T</i>Telegraph</li>
+      <li><i>x4</i>x402</li>
+      <li><i>B</i>Base Sepolia</li>
+      <li><i>$</i>USDC</li>
+      <li><i>★</i>EU261 · UK261</li>
+    </ul>
+  </div>
+</div>
 
 <section id="how" class="section">
   <div class="container center">
@@ -530,6 +654,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
     <div class="legal"><span>© 2026 DelayClaim · Hackathon prototype, not legal advice.</span><span>Evidence purchased on Telegraph testnet with test USDC.</span></div>
   </div>
 </footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><i>✓</i><span id="toastText"></span></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -624,7 +750,37 @@ function finding(e) {
   }
   return `${r.condition ?? "No condition"} · ${r.precipitation_mm ?? "?"} mm precipitation`;
 }
-function setVerdict(cls, k, amt, text) { const v = $("verdict"); v.className = "verdict show " + cls; v.innerHTML = `<div class="k">${esc(k)}</div><div class="amt">${esc(amt)}</div><p>${esc(text)}</p>`; }
+function setVerdict(cls, k, amt, text) {
+  const v = $("verdict"); v.className = "verdict show " + cls;
+  v.innerHTML = `<div class="k">${esc(k)}</div><div class="amt">${esc(amt)}</div><p>${esc(text)}</p>`;
+  const m = /^(\D*)(\d+)$/.exec(amt);
+  if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) countUp(v.querySelector(".amt"), m[1], Number(m[2]));
+}
+function countUp(el, prefix, target, ms = 900) {
+  const t0 = performance.now();
+  const tick = (t) => { const p = Math.min(1, (t - t0) / ms); el.textContent = prefix + Math.round(target * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+// ---- Progress stepper ----
+const S = (name) => document.querySelector(`#stepper li[data-s="${name}"]`);
+function stepState(name, state) { const li = S(name); li.classList.remove("active", "done", "skipped"); if (state) li.classList.add(state); }
+function progress(e) {
+  const t = e.type;
+  if (t === "budget") { stepState("price", "done"); stepState("evidence", "active"); }
+  else if (t === "decision" && !S("price").classList.contains("done")) { stepState("price", "done"); ["evidence", "weather", "claim"].forEach((s) => stepState(s, "skipped")); }
+  else if (t === "consensus") { stepState("evidence", "done"); }
+  else if (t === "step" && e.step === "weather") stepState("weather", "active");
+  else if (t === "weather") stepState("weather", "done");
+  else if (t === "assessment" && e.eligible) stepState("claim", "active");
+  else if (t === "claim") { if (!S("weather").classList.contains("done")) stepState("weather", "skipped"); stepState("claim", "done"); }
+  else if (t === "result" || t === "error") {
+    document.querySelectorAll("#stepper li").forEach((li) => {
+      if (li.classList.contains("active")) li.classList.replace("active", t === "error" ? "x" : "skipped");
+      else if (!li.classList.length && t === "result") li.classList.add("skipped");
+    });
+  }
+}
 
 const handlers = {
   mode: (e) => { $("simBanner").classList.toggle("show", e.simulated); $("netTag").textContent = e.simulated ? "Simulated" : "Base Sepolia"; },
@@ -680,25 +836,66 @@ const handlers = {
 
 function busy(on) { $("go").disabled = on; $("go").classList.toggle("loading", on); $("goText").textContent = on ? "Building case…" : "Build my case"; }
 
+// ---- Inline validation (the server validates again) ----
+function validate() {
+  let ok = true;
+  const mark = (id, msg) => { $(id).classList.toggle("invalid", !!msg); const h = $(id + "Hint"); if (h) { h.classList.toggle("err", !!msg); if (msg) h.textContent = msg; } if (msg && ok) { $(id).focus(); ok = false; } };
+  $("flight").value = $("flight").value.toUpperCase().replace(/\s+/g, "");
+  mark("flight", /^[A-Z0-9]{2}\d{1,4}[A-Z]?$/.test($("flight").value) ? "" : "e.g. BA117");
+  mark("date", $("date").value && $("date").value <= today ? "" : "Pick a past date");
+  for (const k of ["from", "to"]) mark(k, /^[A-Za-z]{3}$/.test($(k).value) ? "" : "3-letter code");
+  if (ok && $("from").value.toUpperCase() === $("to").value.toUpperCase()) mark("to", "Same as origin");
+  if (ok) hints();
+  return ok;
+}
+["flight", "date", "from", "to"].forEach((id) => $(id).addEventListener("input", () => { $(id).classList.remove("invalid"); const h = $(id + "Hint"); if (h) { h.classList.remove("err"); if (id === "flight" || id === "date") h.textContent = ""; else hints(); } }));
+
 $("form").onsubmit = (ev) => {
   ev.preventDefault();
+  if (!validate()) return;
   if (es) es.close();
   reset();
+  $("preview").classList.add("hide");
+  $("stepper").classList.add("show");
+  document.querySelectorAll("#stepper li").forEach((li) => (li.className = ""));
+  stepState("price", "active");
   const f = new FormData($("form"));
   const q = new URLSearchParams({ flight: f.get("flight"), from: f.get("from"), to: f.get("to"), date: f.get("date"), name: f.get("name") || "", airline: f.get("airline") || "", euCarrier: $("euCarrier").checked ? "1" : "0", mode, scenario: f.get("scenario") });
   busy(true);
   setTimeout(() => $("case").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   es = new EventSource("/api/claim?" + q);
   const finish = () => { es.close(); busy(false); };
-  es.onmessage = (m) => { const e = JSON.parse(m.data); (handlers[e.type] || (() => {}))(e); if (e.type === "result" || e.type === "error") finish(); };
+  es.onmessage = (m) => { const e = JSON.parse(m.data); (handlers[e.type] || (() => {}))(e); progress(e); if (e.type === "result" || e.type === "error") finish(); };
   es.onerror = finish;
 };
 
-$("copy").onclick = () => navigator.clipboard.writeText(lastClaim).then(() => { const s = $("copy").querySelector("span"); s.textContent = "Copied"; setTimeout(() => (s.textContent = "Copy"), 1600); });
+let toastTimer;
+function toast(msg) { $("toastText").textContent = msg; $("toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200); }
+$("copy").onclick = () => navigator.clipboard.writeText(lastClaim).then(() => toast("Claim letter copied to clipboard"), () => toast("Copy failed: use Download instead"));
 $("download").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lastClaim], { type: "text/markdown" }));
   a.download = `claim-${$("flight").value.toUpperCase()}-${$("date").value}.md`; a.click();
+  toast("Claim letter downloaded");
 };
+
+// Example chips fill the form.
+document.querySelectorAll(".ex").forEach((b) => (b.onclick = () => {
+  $("flight").value = b.dataset.f; $("from").value = b.dataset.from; $("to").value = b.dataset.to;
+  $("euCarrier").checked = b.dataset.eu === "1";
+  ["flight", "from", "to"].forEach((id) => $(id).classList.remove("invalid"));
+  hints(); toast("Example loaded: " + b.dataset.f + " " + b.dataset.from + " → " + b.dataset.to);
+}));
+
+// Mobile menu.
+$("menuBtn").onclick = () => { const open = $("mobileMenu").classList.toggle("open"); $("menuBtn").setAttribute("aria-expanded", open); };
+$("mobileMenu").addEventListener("click", (e) => { if (e.target.tagName === "A") { $("mobileMenu").classList.remove("open"); $("menuBtn").setAttribute("aria-expanded", "false"); } });
+
+// Reveal sections as they scroll into view.
+const revealEls = document.querySelectorAll(".section .center, .card, .compare, .faq, .cta-box, .band .container > div, .partners");
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { threshold: 0.12 });
+  revealEls.forEach((el, i) => { el.classList.add("reveal"); el.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(el); });
+}
 setMode("sim");
 </script>
 </body>
