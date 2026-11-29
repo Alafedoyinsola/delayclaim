@@ -35,6 +35,8 @@ Open the live app (https://delayclaim.onrender.com) and press **Build my case** 
 
 ## 3. Demo flow (2–5 minutes)
 
+Full scene-by-scene script with voiceover: [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
 1. **Problem** (20s): a delayed passenger; the airline says "weather".
 2. **Telegraph request** (40s): Live testnet run. Show the stepper, the evidence ledger filling with paid receipts, provider ranks and prices.
 3. **Intelligence and provider evidence** (40s): consensus dots; point out an *inconclusive* answer and explain why it doesn't vote. Click **Verify ↗** on one receipt.
