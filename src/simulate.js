@@ -16,6 +16,22 @@ const SCENARIOS = {
     ],
     weather: { condition: "partly cloudy", precipitation_mm: 0.4, temp_max_c: 11, temp_min_c: 5 },
   },
+  // Flight-watch demo: delay grows across checks, crosses 3h, then the full agent confirms it.
+  "delay-builds": {
+    watch: [
+      { disrupted: true, status: "delayed", delay_minutes: 35, reason: "adverse weather" },
+      { disrupted: true, status: "delayed", delay_minutes: 95, reason: "adverse weather" },
+      { disrupted: true, status: "delayed", delay_minutes: 150, reason: "adverse weather" },
+      { disrupted: true, status: "delayed", delay_minutes: 195, reason: "adverse weather" },
+    ],
+    travel: [
+      { disrupted: true, status: "delayed", delay_minutes: 197, reason: "adverse weather" },
+      { disrupted: true, status: "delayed", delay_minutes: 192, reason: "adverse weather" },
+      { disrupted: true, status: "delayed", delay_minutes: 205, reason: "late inbound aircraft" },
+      { disrupted: true, status: "delayed", delay_minutes: 199, reason: "adverse weather" },
+    ],
+    weather: { condition: "light cloud", precipitation_mm: 0.2, temp_max_c: 9, temp_min_c: 4 },
+  },
   "on-time": {
     travel: [
       { disrupted: false, status: "on time", delay_minutes: 5, reason: "" },
@@ -35,6 +51,7 @@ const SCENARIOS = {
 
 export function createSimulator(scenario = "weather-excuse") {
   const s = SCENARIOS[scenario] || SCENARIOS["weather-excuse"];
+  let watchIndex = 0;
   const miners = (intent) =>
     Array.from({ length: 5 }, (_, i) => ({ id: `sim-${i + 1}`, slug: `sim-provider-${i + 1}`, name: `Simulated provider ${i + 1}`, rank: i + 1, score: 0.25 - i * 0.03 }));
 
@@ -51,7 +68,10 @@ export function createSimulator(scenario = "weather-excuse") {
       await sleep(400 + Math.random() * 700);
       const i = Number(String(minerId || "sim-1").split("-")[1]) - 1;
       let result;
-      if (intent.startsWith("TRAVEL_DISRUPTION")) {
+      if (intent.startsWith("TRAVEL_DISRUPTION") && s.watch && watchIndex < s.watch.length) {
+        // Flight-watch demo: the first calls see the delay growing over time.
+        result = { route_or_flight: params.route_or_flight, ...s.watch[watchIndex++] };
+      } else if (intent.startsWith("TRAVEL_DISRUPTION")) {
         const r = s.travel[i];
         if (!r) throw new Error("simulated provider timeout");
         result = { route_or_flight: params.route_or_flight, ...r };

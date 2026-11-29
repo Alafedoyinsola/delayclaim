@@ -39,6 +39,7 @@ Open the live app (https://delayclaim.onrender.com) and press **Build my case** 
 2. **Telegraph request** (40s): Live testnet run. Show the stepper, the evidence ledger filling with paid receipts, provider ranks and prices.
 3. **Intelligence and provider evidence** (40s): consensus dots; point out an *inconclusive* answer and explain why it doesn't vote. Click **Verify ↗** on one receipt.
 4. **Observed cost** (15s): spend meter, e.g. $0.05 of $0.10 budget against €250 at stake.
+4b. **Flight watch** (30s): press Watch flight. The gauge climbs 35 → 95 → 150 → 195 min, then the agent automatically starts the full investigation. Mention a real live watch ran on testnet (2 checks, $0.02).
 5. **Completed result** (40s): the verdict, the weather rebuttal (Simulation "Airline blames weather" scenario if no live weather case), the letter and its appendix.
 6. **How to try it** (20s): live URL, repo, README.
 
@@ -48,7 +49,7 @@ Say clearly which parts are live testnet and which are simulation.
 
 - Receipt hashes and signal hashes from live runs (`claims/*.json`, plus the table in the README).
 - Wallet: `0x8d852189b649026aFab3665fA02BBe016e526519` on Base Sepolia (test USDC only).
-- `npm test` output (24 passing).
+- `npm test` output (29 passing).
 - Links to the public updates below.
 
 ## 5. Showcase permission

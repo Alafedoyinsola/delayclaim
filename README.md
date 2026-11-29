@@ -25,6 +25,17 @@ You enter a flight. An autonomous agent then:
 5. **Tests the airline's excuse.** If the reported cause is weather, it buys `WEATHER_FORECAST_VERIFY_GENERAL` observations for both airports. Calm weather is written into the letter as a rebuttal.
 6. **Drafts the claim.** It applies the EU261/UK261 rules (distance bands, long-haul 50% reduction, cancellations, inbound flights on EU/UK carriers) and writes a ready-to-send letter with an appendix listing every purchase, its cost, its receipt hash and a public verification link.
 
+### Flight-watch mode
+
+Mission 15 asks for an agent that acts "the moment a delay crosses the compensation threshold". **Watch flight** does exactly that:
+
+- Every interval it buys **one** status check ($0.01) from the best-ranked provider that can actually see the flight. Providers that answer "can't see it" are rotated out.
+- A live gauge shows the reported delay climbing toward the 180-minute threshold.
+- The moment a check shows 3h+ or a cancellation, it hands over to the full agent above: multi-source consensus, weather check and claim letter.
+- Watching is capped (default 6 checks), stops if you close the page, and never starts for a route that can't be compensated.
+
+Watching is cheap; investigating is thorough. On the web app press **Watch flight** (Simulation uses a "delay builds up" scenario); from the CLI add `--watch`.
+
 ## Why it's different
 
 - **Multi-source, not single-oracle.** Telegraph ranks competing providers; DelayClaim uses that competition as cross-examination.
@@ -55,7 +66,7 @@ Requirements: **Node.js 20+**.
 git clone https://github.com/Alafedoyinsola/delayclaim.git
 cd delayclaim
 npm install
-npm test                 # 24 tests: EU261/UK261 rules, consensus, budget, agent flow
+npm test                 # 29 tests: EU261/UK261 rules, consensus, budget, agent flow
 ```
 
 ### Try it without a wallet (simulation, clearly labelled)
@@ -65,7 +76,9 @@ npm start                # web app on http://localhost:3000 (Simulation mode is 
 npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-28 --simulate
 ```
 
-Scenarios: `--scenario weather-excuse` (default), `real-storm`, `on-time`.
+Scenarios: `--scenario weather-excuse` (default), `real-storm`, `on-time`, `delay-builds`.
+
+Watch a flight (simulated): `npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-29 --simulate --scenario delay-builds --watch --every 2`
 
 ### Free price check against the live network
 
@@ -100,6 +113,7 @@ Or run `npm start` and switch the web app to **Live testnet**.
 | `--sources <n>` | Providers to consult (default 4) |
 | `--dry-run` | Free price quote only |
 | `--simulate`, `--scenario <name>` | No wallet, fake data, clearly labelled |
+| `--watch`, `--every <s>`, `--max-checks <n>`, `--threshold <min>` | Flight-watch mode: one $0.01 check per interval (default 600 s, max 24 checks), full investigation once the delay reaches the threshold (default 180 min) |
 
 ## Costs and safety
 
@@ -138,6 +152,7 @@ Or run `npm start` and switch the web app to **Live testnet**.
 | `src/evidence.js` | Pure logic: answer classification, consensus, weather verdict, budget |
 | `src/compensation.js` | EU261 / UK261 rules |
 | `src/claim.js` | Claim letter and evidence appendix |
+| `src/watch.js` | Flight-watch mode: cheap periodic checks, provider rotation, hand-over to the agent |
 | `src/simulate.js` | Offline provider with the same interface (for development and demos) |
 | `src/server.js` | Web server; streams agent events to the page with Server-Sent Events |
 | `public/index.html` | The web app |

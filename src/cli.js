@@ -11,6 +11,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import * as telegraph from "./telegraph.js";
 import { createSimulator } from "./simulate.js";
 import { runClaim, validateTrip, TRAVEL_INTENT } from "./agent.js";
+import { watchFlight } from "./watch.js";
 
 const { values: a } = parseArgs({
   options: {
@@ -21,6 +22,10 @@ const { values: a } = parseArgs({
     simulate: { type: "boolean", default: false },
     scenario: { type: "string", default: "weather-excuse" },
     sources: { type: "string", default: "4" },
+    watch: { type: "boolean", default: false },
+    every: { type: "string" },
+    "max-checks": { type: "string", default: "6" },
+    threshold: { type: "string", default: "180" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -34,7 +39,11 @@ if (a.help || !a.flight) {
   --sources <n>         how many independent providers to ask (default 4)
   --dry-run             free: show the Telegraph price, pay nothing
   --simulate            no wallet: simulated data, clearly labelled
-  --scenario <name>     with --simulate: weather-excuse | on-time | real-storm`);
+  --scenario <name>     with --simulate: weather-excuse | on-time | real-storm | delay-builds
+  --watch               watch the flight: one $0.01 check per interval, full investigation once it crosses the threshold
+  --every <seconds>     with --watch: check interval (default 600, or 3 when simulating)
+  --max-checks <n>      with --watch: stop after n checks (default 6, max 24)
+  --threshold <min>     with --watch: delay that triggers the investigation (default 180)`);
   process.exit(a.help ? 0 : 1);
 }
 
@@ -54,7 +63,7 @@ if (a["dry-run"]) {
 const provider = a.simulate ? createSimulator(a.scenario) : telegraph;
 if (provider.simulated) console.log("\n⚠  SIMULATION: nothing is paid and the data is fake.\n");
 
-const icons = { step: "▸", budget: "💰", providers: "📡", buying: "…", bought: "🧾", skip: "↷", failed: "✖", decision: "⚑", consensus: "🤝", assessment: "⚖ ", weather: "🌦", claim: "✉", done: "✔" };
+const icons = { "watch-start": "👁 ", "watch-trigger": "🚨", "watch-end": "⏹ ", step: "▸", budget: "💰", providers: "📡", buying: "…", bought: "🧾", skip: "↷", failed: "✖", decision: "⚑", consensus: "🤝", assessment: "⚖ ", weather: "🌦", claim: "✉", done: "✔" };
 function emit(e) {
   const i = icons[e.type] || "·";
   switch (e.type) {
@@ -68,6 +77,13 @@ function emit(e) {
     case "consensus": return console.log(`${i} ${e.explanation} Evidence: ${e.strength.toUpperCase()}${e.notes?.length ? "\n   " + e.notes.join("\n   ") : ""}`);
     case "assessment": return console.log(`${i} ${e.explanation}`);
     case "weather": return console.log(`${i} ${e.explanation}${e.lines ? "\n   " + e.lines.join("\n   ") : ""}`);
+    case "watch-check": {
+      const t = new Date(e.at).toLocaleTimeString();
+      if (e.vote === "failed" || e.vote === "unavailable") return console.log(`👁  check ${e.n} · ${t} · ${e.provider}: ${e.vote}, rotating to another provider`);
+      const bar = "█".repeat(Math.min(20, Math.round((e.delay_minutes / e.thresholdMinutes) * 20))).padEnd(20, "░");
+      const note = e.vote === "inconclusive" ? " (provider can't see it; rotating)" : "";
+      return console.log(`👁  check ${e.n} · ${t} · ${e.status ?? "?"} ${e.delay_minutes} min [${bar}] ${e.vote}${note} · spent $${e.watchSpent.toFixed(2)}`);
+    }
     case "claim": return;
     case "done": return console.log(`${i} Done. ${e.purchases} purchases, $${e.spent.toFixed(2)} of $${e.budget.toFixed(2)} budget spent.`);
     default: return console.log(`${i} ${e.text}`);
@@ -75,7 +91,15 @@ function emit(e) {
 }
 
 try {
-  const result = await runClaim(trip, { provider, privateKey: process.env.EVM_PRIVATE_KEY, emit, sources: Number(a.sources) || 4 });
+  const opts = { provider, privateKey: process.env.EVM_PRIVATE_KEY, emit };
+  const result = a.watch
+    ? await watchFlight(trip, {
+        ...opts,
+        intervalMs: 1000 * (Number(a.every) || (provider.simulated ? 3 : 600)),
+        maxChecks: Math.min(24, Number(a["max-checks"]) || 6),
+        thresholdMinutes: Number(a.threshold) || 180,
+      })
+    : await runClaim(trip, { ...opts, sources: Number(a.sources) || 4 });
   await mkdir("claims", { recursive: true });
   const base = `claims/${trip.flight}-${trip.date}${provider.simulated ? "-SIMULATED" : ""}`;
   await writeFile(`${base}.json`, JSON.stringify(result, null, 2));

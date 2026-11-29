@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import * as telegraph from "./telegraph.js";
 import { createSimulator } from "./simulate.js";
 import { runClaim, validateTrip } from "./agent.js";
+import { watchFlight } from "./watch.js";
 import { AIRPORTS } from "./airports.js";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -33,7 +34,7 @@ function allowRealRun(ip) {
   return true;
 }
 
-async function handleClaim(req, res, url) {
+async function handleClaim(req, res, url, watch = false) {
   const q = Object.fromEntries(url.searchParams);
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
   const send = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`);
@@ -58,13 +59,35 @@ async function handleClaim(req, res, url) {
 
   const provider = simulate ? createSimulator(q.scenario) : telegraph;
   send({ type: "mode", simulated: simulate });
+
+  // Stop watching (and spending) as soon as the visitor closes the page.
+  const abort = new AbortController();
+  res.on("close", () => abort.abort());
+  // Keep the connection alive through proxies while waiting between watch checks.
+  const ping = setInterval(() => res.write(": ping\n\n"), 20_000);
+
   try {
-    const result = await runClaim(trip, { provider, privateKey: process.env.EVM_PRIVATE_KEY, emit: send });
-    if (!simulate) totalSpent += result.spent;
+    const opts = { provider, privateKey: process.env.EVM_PRIVATE_KEY, emit: (e) => !abort.signal.aborted && send(e) };
+    let result;
+    if (watch) {
+      const clamp = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Number(v) || d));
+      result = await watchFlight(trip, {
+        ...opts,
+        signal: abort.signal,
+        intervalMs: 1000 * (simulate ? clamp(q.every, 2, 10, 3) : clamp(q.every, 60, 1800, 300)),
+        maxChecks: clamp(q.maxChecks, 1, simulate ? 8 : 6, 6),
+        thresholdMinutes: clamp(q.threshold, 60, 600, 180),
+      });
+      if (!simulate) totalSpent += (result.watchSpent || 0) + (result.spent || 0);
+    } else {
+      result = await runClaim(trip, opts);
+      if (!simulate) totalSpent += result.spent;
+    }
     send({ type: "result", result });
   } catch (e) {
     send({ type: "error", text: e.message });
   }
+  clearInterval(ping);
   res.end();
 }
 
@@ -83,6 +106,7 @@ createServer(async (req, res) => {
       }));
     }
     if (url.pathname === "/api/claim" && req.method === "GET") return handleClaim(req, res, url);
+    if (url.pathname === "/api/watch" && req.method === "GET") return handleClaim(req, res, url, true);
     res.writeHead(404).end("Not found");
   } catch (e) {
     res.writeHead(500).end("Server error");

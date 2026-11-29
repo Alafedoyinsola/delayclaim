@@ -287,6 +287,33 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
 .stepper li.done { color: var(--ink); }
 .stepper li.done::before { content: "✓"; background: var(--brand); border-color: var(--brand); color: #fff; }
 .stepper li.done::after { background: var(--brand); }
+/* Flight watch */
+.btn[hidden] { display: none; }
+.btn .eye { width: 18px; height: 18px; }
+.btn.loading .eye { display: none; }
+.spinner.dark { border-color: rgba(11,18,32,.18); border-top-color: var(--brand-600); }
+.watchp { display: none; border: 1px solid #bfdbfe; background: linear-gradient(135deg, #eff6ff, #f8fbff); border-radius: 16px; padding: 16px 16px 30px; margin-bottom: 14px; animation: rise .4s; }
+.watchp.show { display: block; }
+.watchp.fired { border-color: var(--brand-100); background: linear-gradient(135deg, #ecfdf5, #f6fefb); }
+.wp-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-2); gap: 10px; flex-wrap: wrap; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #1d4ed8; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 0 4px rgba(59,130,246,.2); animation: blink 1.4s infinite; }
+.watchp.fired .live { color: var(--brand-700); } .watchp.fired .live i { background: var(--brand); box-shadow: 0 0 0 4px rgba(16,185,129,.2); animation: none; }
+.wp-delay { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 10px; }
+.wp-delay .k { color: var(--muted); font-size: 13px; }
+#wDelay { font-size: 30px; font-weight: 760; letter-spacing: -.03em; }
+.gauge { position: relative; height: 12px; border-radius: 999px; background: #e0e7f1; }
+.gauge i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #93c5fd, #3b82f6); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.gauge i.hot { background: linear-gradient(90deg, #fbbf24, #f97316); }
+.watchp.fired .gauge i { background: linear-gradient(90deg, #34d399, var(--brand-600)); }
+.gauge .mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); border-radius: 2px; }
+.gauge .mark em { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 500 11.5px var(--font); color: var(--ink-2); font-style: normal; }
+.wcheck { display: grid; grid-template-columns: 34px 78px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 13.5px; color: var(--muted); animation: rise .35s ease-out; }
+.wcheck .n { font: 700 12px var(--mono); color: #1d4ed8; }
+.wcheck b { color: var(--ink); font-weight: 600; } .wcheck b.muted { color: var(--muted); font-weight: 500; }
+.wcheck .who { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.wcheck.hit { border-color: var(--brand-100); background: var(--brand-50); } .wcheck.hit .n { color: var(--brand-700); }
+@media (max-width: 760px) { .wcheck { grid-template-columns: 30px 1fr auto; } .wcheck > span:nth-child(2), .wcheck .who { display: none; } }
 .stepper li.x::before { content: "!"; border-color: var(--red); color: var(--red-700); }
 .stepper li.skipped::before { content: "–"; background: var(--bg-soft); }
 .stepper li.skipped small::after { content: " · not needed"; }
@@ -389,6 +416,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
   <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
   <symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M15 11.5c3.3 0 6 1.3 6 3s-2.7 3-6 3-6-1.3-6-3"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
 </svg>
@@ -490,6 +518,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
           <label class="toggle"><input type="checkbox" id="euCarrier" name="euCarrier"> Airline is EU or UK based</label>
           <span class="spacer"></span>
           <span class="cost-note" id="stubNote">Simulation · nothing is paid</span>
+          <button class="btn btn-secondary btn-lg" id="stopBtn" type="button" hidden>Stop</button>
+          <button class="btn btn-secondary btn-lg" id="watchBtn" type="button" title="Check the flight every few minutes for $0.01 each, and investigate the moment the delay reaches 3 hours"><span class="spinner dark"></span><svg class="eye"><use href="#i-eye"/></svg><span id="watchText">Watch flight</span></button>
           <button class="btn btn-primary btn-lg" id="go" type="submit"><span class="spinner"></span><span id="goText">Build my case</span><svg class="arrow"><use href="#i-arrow"/></svg></button>
         </div>
       </form>
@@ -528,6 +558,11 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
           <div class="stat-row">
             <div class="stat"><div class="k">At stake</div><div class="v" id="stake">—</div></div>
             <div class="stat"><div class="k">Evidence spend</div><div class="v"><span id="spent">$0.00</span><span style="font-size:14px;color:var(--muted);font-weight:500"> / <span id="budget">—</span></span></div><div class="meter"><i id="fill"></i></div></div>
+          </div>
+          <div class="watchp" id="watchPanel">
+            <div class="wp-top"><span class="live"><i></i>Flight watch</span><span>Check <b id="wChecks">0</b> · spent <b id="wSpent">$0.00</b></span></div>
+            <div class="wp-delay"><span class="k">Latest reported delay</span><span id="wDelay">—</span></div>
+            <div class="gauge"><i id="wFill"></i><span class="mark" id="wMark"><em>Claim threshold <b id="wThreshold">180 min</b></em></span></div>
           </div>
           <div class="verdict" id="verdict"></div>
           <div class="wx" id="wx"></div>
@@ -834,7 +869,48 @@ const handlers = {
   error: (e) => { $("error").textContent = e.text; $("error").classList.add("show"); },
 };
 
-function busy(on) { $("go").disabled = on; $("go").classList.toggle("loading", on); $("goText").textContent = on ? "Building case…" : "Build my case"; }
+let kind = "claim";
+function busy(on) {
+  $("go").disabled = on; $("watchBtn").disabled = on;
+  const btn = kind === "watch" ? $("watchBtn") : $("go");
+  btn.classList.toggle("loading", on);
+  $("goText").textContent = on && kind === "claim" ? "Building case…" : "Build my case";
+  $("watchText").textContent = on && kind === "watch" ? "Watching…" : "Watch flight";
+  $("stopBtn").hidden = !(on && kind === "watch");
+}
+
+// ---- Flight watch ----
+const watchHandlers = {
+  "watch-start": (e) => {
+    const w = $("watchPanel"); w.classList.add("show");
+    $("wThreshold").textContent = `${e.thresholdMinutes} min`;
+    $("wChecks").textContent = `0 / ${e.maxChecks}`;
+    $("wMark").style.left = "75%";
+    w.dataset.max = e.maxChecks; w.dataset.th = e.thresholdMinutes;
+    $("stake").textContent = e.stake;
+    step(e.text, "decision");
+  },
+  "watch-check": (e) => {
+    const w = $("watchPanel"), th = Number(w.dataset.th);
+    $("wChecks").textContent = `${e.n} / ${w.dataset.max}`;
+    $("wSpent").textContent = `$${e.watchSpent.toFixed(2)}`;
+    if (e.price && e.vote !== "failed") { spent += e.price; purchases++; money(); }
+    const d = document.createElement("div"); d.className = "wcheck" + (e.crossed ? " hit" : "");
+    const t = new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (e.vote === "yes" || e.vote === "no") {
+      $("wDelay").textContent = `${e.delay_minutes} min`;
+      $("wFill").style.width = Math.min(100, (e.delay_minutes / th) * 75) + "%";
+      $("wFill").classList.toggle("hot", e.delay_minutes >= th * 0.8);
+      d.innerHTML = `<span class="n">#${e.n}</span><span>${esc(t)}</span><b>${esc(e.status ?? "?")} · ${e.delay_minutes} min</b><span class="who">${esc(e.provider)}</span><span class="chip">$${(e.price || 0).toFixed(2)}</span>`;
+    } else {
+      d.innerHTML = `<span class="n">#${e.n}</span><span>${esc(t)}</span><b class="muted">${esc(e.vote)}: rotating provider</b><span class="who">${esc(e.provider)}</span>`;
+    }
+    $("log").append(d);
+  },
+  "watch-trigger": (e) => { $("watchPanel").classList.add("fired"); step(e.text, "decision"); stepState("price", "active"); toast("Threshold crossed: investigating"); },
+  "watch-end": (e) => step(e.text, "decision"),
+};
+Object.assign(handlers, watchHandlers);
 
 // ---- Inline validation (the server validates again) ----
 function validate() {
@@ -850,24 +926,30 @@ function validate() {
 }
 ["flight", "date", "from", "to"].forEach((id) => $(id).addEventListener("input", () => { $(id).classList.remove("invalid"); const h = $(id + "Hint"); if (h) { h.classList.remove("err"); if (id === "flight" || id === "date") h.textContent = ""; else hints(); } }));
 
-$("form").onsubmit = (ev) => {
-  ev.preventDefault();
+function start(k) {
   if (!validate()) return;
   if (es) es.close();
+  kind = k;
   reset();
+  $("watchPanel").className = "watchp";
   $("preview").classList.add("hide");
   $("stepper").classList.add("show");
   document.querySelectorAll("#stepper li").forEach((li) => (li.className = ""));
-  stepState("price", "active");
+  if (k === "claim") stepState("price", "active");
   const f = new FormData($("form"));
-  const q = new URLSearchParams({ flight: f.get("flight"), from: f.get("from"), to: f.get("to"), date: f.get("date"), name: f.get("name") || "", airline: f.get("airline") || "", euCarrier: $("euCarrier").checked ? "1" : "0", mode, scenario: f.get("scenario") });
+  let scenario = f.get("scenario");
+  if (k === "watch" && mode === "sim") scenario = "delay-builds";
+  const q = new URLSearchParams({ flight: f.get("flight"), from: f.get("from"), to: f.get("to"), date: f.get("date"), name: f.get("name") || "", airline: f.get("airline") || "", euCarrier: $("euCarrier").checked ? "1" : "0", mode, scenario });
   busy(true);
   setTimeout(() => $("case").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  es = new EventSource("/api/claim?" + q);
+  es = new EventSource(`/api/${k}?` + q);
   const finish = () => { es.close(); busy(false); };
+  $("stopBtn").onclick = () => { finish(); step("Watch stopped by you. No further checks will be bought.", "decision"); };
   es.onmessage = (m) => { const e = JSON.parse(m.data); (handlers[e.type] || (() => {}))(e); progress(e); if (e.type === "result" || e.type === "error") finish(); };
   es.onerror = finish;
-};
+}
+$("form").onsubmit = (ev) => { ev.preventDefault(); start("claim"); };
+$("watchBtn").onclick = () => start("watch");
 
 let toastTimer;
 function toast(msg) { $("toastText").textContent = msg; $("toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200); }
