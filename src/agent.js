@@ -18,6 +18,11 @@ import { draftClaim } from "./claim.js";
 export const TRAVEL_INTENT = "TRAVEL_DISRUPTION_GENERAL";
 export const WEATHER_INTENT = "WEATHER_FORECAST_VERIFY_GENERAL";
 
+// Providers that took payment and then failed are skipped for a while (per server process).
+// Learned on the live network: some providers fail upstream on every call but still get paid.
+const FAILURE_COOLDOWN_MS = 6 * 3600_000;
+const failedProviders = new Map(); // `${intent}:${minerId}` -> skip until (ms)
+
 export function validateTrip(input) {
   const errors = [];
   const trip = {
@@ -74,6 +79,11 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
 
   // Buys one answer, records it, and never exceeds the budget.
   async function purchase(intent, p, miner, label) {
+    const coolKey = `${intent}:${miner?.id}`;
+    if (!simulated && miner?.id && (failedProviders.get(coolKey) ?? 0) > Date.now()) {
+      emit({ type: "skip", intent, provider: miner.name, text: `${miner.name} failed after payment recently: skipped to save money.` });
+      return null;
+    }
     const q = await provider.quote(intent, p, miner?.id).catch(() => null);
     if (!q) {
       emit({ type: "skip", intent, provider: miner?.name, text: `${miner?.name ?? "Provider"} unavailable: skipped, nothing paid.` });
@@ -109,6 +119,8 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
         throw new Error("Payment refused by Telegraph. Is the wallet funded with Base Sepolia test USDC? Nothing was paid.");
       }
       // On Base Sepolia a settled-but-failed request is not auto-refunded; keep the reservation (honest accounting).
+      // Remember the failure so this provider is skipped for a while instead of charging us again.
+      if (!simulated && miner?.id) failedProviders.set(coolKey, Date.now() + FAILURE_COOLDOWN_MS);
       emit({ type: "failed", id, intent, provider: miner?.name, text: e.message.slice(0, 200) });
       return null;
     }

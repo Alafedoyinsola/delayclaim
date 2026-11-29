@@ -40,7 +40,7 @@ Post on X and LinkedIn; share the technical ones in the Telegraph Discord too. A
 > 5/ Other things the agent does: sets an evidence budget at ~0.02% of the claim value, stops early when more proof can't change the outcome, and asks specific providers by ID via `POST /engine/v1/ask/{minerId}` with x402.
 >
 > 6/ Code + how to run it yourself (free test USDC, no ETH needed): https://github.com/Alafedoyinsola/delayclaim
-> Try it: <live link>
+> Try it: https://delayclaim.onrender.com
 >
 > If you build on @Telegraphprotoc, I'd love for you to run it and open an issue with what your providers return. Hackathon entry.
 
@@ -55,7 +55,7 @@ Post on X and LinkedIn; share the technical ones in the Telegraph Discord too. A
 > Enter a flight → the agent buys evidence from competing providers, cross-checks them, tests the weather excuse, and drafts your EU261/UK261 claim with receipts anyone can verify.
 >
 > ▶ Demo: <video link>
-> 🌐 Try it: <live link>
+> 🌐 Try it: https://delayclaim.onrender.com
 > 💻 Code + tutorial: https://github.com/Alafedoyinsola/delayclaim
 >
 > Honest status: testnet only; many providers can't see past flights yet, so check on the day of the disruption.

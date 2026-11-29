@@ -11,7 +11,7 @@ Working copy of what goes into the H2 submission form. Fill the `TODO`s before s
 | Mission | 15 · Consumer Automation |
 | Intents bought | `TRAVEL_DISRUPTION_GENERAL`, `WEATHER_FORECAST_VERIFY_GENERAL` |
 | Network | Telegraph testnet node `https://devnode.telegraphprotocol.com`, x402 on Base Sepolia (`eip155:84532`) |
-| Live app | TODO: Render URL |
+| Live app | https://delayclaim.onrender.com |
 | Repository | https://github.com/Alafedoyinsola/delayclaim |
 | GitHub user who starred `telegraphprotocol/bounties` | Alafedoyinsola (verified starred) |
 | Team / contact | TODO |
@@ -31,7 +31,7 @@ For any flight and date, it autonomously buys disruption reports from up to 4 ra
 Commission-based claim services keep a share of the payout. DelayClaim's evidence costs cents, the passenger keeps the compensation, and every fact in the letter can be checked by the airline itself. For Telegraph, every claim is real, repeat demand for two Intents.
 
 **05 How can someone try it?**
-Open the live app (TODO URL) and press **Build my case** in Simulation mode, or switch to **Live testnet**. Developers: `npm install && npm start`, or follow the README's live-run steps (free test USDC, no ETH needed).
+Open the live app (https://delayclaim.onrender.com) and press **Build my case** in Simulation mode, or switch to **Live testnet**. Developers: `npm install && npm start`, or follow the README's live-run steps (free test USDC, no ETH needed).
 
 ## 3. Demo flow (2–5 minutes)
 
@@ -48,7 +48,7 @@ Say clearly which parts are live testnet and which are simulation.
 
 - Receipt hashes and signal hashes from live runs (`claims/*.json`, plus the table in the README).
 - Wallet: `0x8d852189b649026aFab3665fA02BBe016e526519` on Base Sepolia (test USDC only).
-- `npm test` output (23 passing).
+- `npm test` output (24 passing).
 - Links to the public updates below.
 
 ## 5. Showcase permission

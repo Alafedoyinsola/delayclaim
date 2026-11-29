@@ -102,6 +102,27 @@ test("agent (simulated): uncovered route spends nothing", async () => {
   assert.equal(r.purchases.length, 0);
 });
 
+test("agent: a provider that fails after payment is skipped on the next run", async () => {
+  const calls = [];
+  const fake = {
+    simulated: false,
+    rankedMiners: async () => [1, 2, 3, 4].map((i) => ({ id: `m${i}`, name: `P${i}`, rank: i })),
+    quote: async () => ({ price_usd: 0.01 }),
+    buy: async (intent, params, key, id) => {
+      calls.push(id);
+      if (id === "m2") throw new Error("Telegraph request failed with 500: upstream error");
+      return { answer: { result: { disrupted: true, status: "delayed", delay_minutes: 200, reason: "crew" }, field_status: { disrupted: "ok" }, signal_hash: "0x" + id }, receipt: null };
+    },
+    lookupSignal: async () => null,
+  };
+  const { trip } = validateTrip({ flight: "KL1001", from: "AMS", to: "LHR", date: "2026-11-28" });
+  await runClaim(trip, { provider: fake });
+  assert.ok(calls.includes("m2"));
+  calls.length = 0;
+  await runClaim(trip, { provider: fake });
+  assert.ok(!calls.includes("m2"), `m2 should be skipped, calls: ${calls}`);
+});
+
 test("agent (simulated): on-time flight drafts no claim", async () => {
   const { trip } = validateTrip({ flight: "BA117", from: "LHR", to: "CDG", date: "2026-11-28" });
   const r = await runClaim(trip, { provider: createSimulator("on-time") });

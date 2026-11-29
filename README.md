@@ -2,6 +2,8 @@
 
 **An agent that builds an evidence-grade flight delay claim by buying proof from competing providers on [Telegraph](https://docs.telegraphprotocol.com/).**
 
+**▶ Live app: https://delayclaim.onrender.com** (free hosting: the first visit can take ~50 s to wake up)
+
 Telegraph Hackathon Season II · Apps & Agents track · [Mission 15: Consumer Automation](https://hackathon.telegraphprotocol.com/missions/consumer-automation)
 
 > Network: **Telegraph testnet**, paid in test USDC on **Base Sepolia**. This is a hackathon prototype, not legal advice.
@@ -53,7 +55,7 @@ Requirements: **Node.js 20+**.
 git clone https://github.com/Alafedoyinsola/delayclaim.git
 cd delayclaim
 npm install
-npm test                 # 23 tests: EU261/UK261 rules, consensus, budget, agent flow
+npm test                 # 24 tests: EU261/UK261 rules, consensus, budget, agent flow
 ```
 
 ### Try it without a wallet (simulation, clearly labelled)
@@ -146,7 +148,7 @@ Or run `npm start` and switch the web app to **Live testnet**.
 - **Provider coverage.** Many testnet providers only see live data, so past flights often come back inconclusive. DelayClaim reports that honestly rather than guessing.
 - **Simplified law.** Distance is great-circle between airports; rules for connecting flights, re-routing offers and some notice periods are simplified and flagged in the letter's notes. Not legal advice.
 - **Built-in airport table** of ~40 airports; use `--km` for others.
-- **Base Sepolia payments for failed upstream calls are not auto-refunded** (they are on Ethereum Sepolia via escrow). The agent counts them against the budget honestly.
+- **Base Sepolia payments for failed upstream calls are not auto-refunded** (they are on Ethereum Sepolia via escrow). The agent counts them against the budget honestly, and skips a provider for 6 hours after it fails post-payment, so it is not charged twice.
 - The claim is **drafted**, not sent. The passenger stays in control.
 
 ## Contributing
