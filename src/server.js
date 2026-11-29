@@ -21,6 +21,7 @@ const MAX_TOTAL = Number(process.env.DEMO_MAX_TOTAL_USD || 1);
 const RUNS_PER_HOUR = Number(process.env.DEMO_RUNS_PER_IP_HOUR || 5);
 const HAS_WALLET = Boolean(process.env.EVM_PRIVATE_KEY);
 const page = fileURLToPath(new URL("../public/index.html", import.meta.url));
+const tourScript = fileURLToPath(new URL("../public/tour.js", import.meta.url));
 
 let totalSpent = 0;
 const runsByIp = new Map(); // ip -> [timestamps]
@@ -97,6 +98,10 @@ createServer(async (req, res) => {
     if (url.pathname === "/" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(await readFile(page));
+    }
+    if (url.pathname === "/tour.js" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+      return res.end(await readFile(tourScript));
     }
     if (url.pathname === "/api/config") {
       res.writeHead(200, { "Content-Type": "application/json" });

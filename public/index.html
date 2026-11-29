@@ -287,6 +287,21 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 40px; color: var(--m
 .stepper li.done { color: var(--ink); }
 .stepper li.done::before { content: "✓"; background: var(--brand); border-color: var(--brand); color: #fff; }
 .stepper li.done::after { background: var(--brand); }
+/* Narrated tour (?tour=1): for recording the demo video */
+.tour-cap { position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 16px); max-width: min(92vw, 980px); padding: 14px 24px; border-radius: 14px; background: rgba(11,18,32,.92); color: #fff; font: 600 clamp(16px, 1.7vw, 21px)/1.35 var(--font); letter-spacing: -.01em; text-align: center; box-shadow: 0 20px 50px -12px rgba(0,0,0,.55); backdrop-filter: blur(8px); opacity: 0; transition: opacity .35s, transform .35s cubic-bezier(.2,.8,.2,1); z-index: 300; pointer-events: none; }
+.tour-cap.show { opacity: 1; transform: translate(-50%, 0); }
+.tour-cap b { color: #6ee7b7; font-weight: 700; }
+.tour-start { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: rgba(10,16,32,.78); backdrop-filter: blur(6px); }
+.tour-start .box { background: #fff; border-radius: 22px; padding: 34px 36px; max-width: 460px; text-align: center; box-shadow: var(--shadow-lg); }
+.tour-start h3 { font-size: 24px; margin-bottom: 8px; }
+.tour-start p { color: var(--muted); font-size: 15px; margin-bottom: 22px; }
+.tour-start small { display: block; margin-top: 14px; color: var(--muted); font-size: 12.5px; }
+.tour-focus { outline: 3px solid rgba(16,185,129,.9) !important; outline-offset: 4px; border-radius: 14px; transition: outline-color .3s; }
+.tour-cursor { position: fixed; z-index: 350; width: 22px; height: 22px; border-radius: 50%; background: rgba(16,185,129,.35); border: 2px solid #10b981; pointer-events: none; transform: translate(-50%, -50%); transition: left .7s cubic-bezier(.2,.8,.2,1), top .7s cubic-bezier(.2,.8,.2,1); display: none; }
+.tour-cursor.click { animation: tclick .45s ease-out; }
+@keyframes tclick { 50% { transform: translate(-50%, -50%) scale(1.9); background: rgba(16,185,129,.15); } }
+body.touring .nav { pointer-events: none; }
+
 /* Flight watch */
 .btn[hidden] { display: none; }
 .btn .eye { width: 18px; height: 18px; }
@@ -945,7 +960,7 @@ function start(k) {
   es = new EventSource(`/api/${k}?` + q);
   const finish = () => { es.close(); busy(false); };
   $("stopBtn").onclick = () => { finish(); step("Watch stopped by you. No further checks will be bought.", "decision"); };
-  es.onmessage = (m) => { const e = JSON.parse(m.data); (handlers[e.type] || (() => {}))(e); progress(e); if (e.type === "result" || e.type === "error") finish(); };
+  es.onmessage = (m) => { const e = JSON.parse(m.data); (handlers[e.type] || (() => {}))(e); progress(e); window.dispatchEvent(new CustomEvent("dc", { detail: e })); if (e.type === "result" || e.type === "error") finish(); };
   es.onerror = finish;
 }
 $("form").onsubmit = (ev) => { ev.preventDefault(); start("claim"); };
@@ -980,5 +995,6 @@ if ("IntersectionObserver" in window) {
 }
 setMode("sim");
 </script>
+<script src="/tour.js" defer></script>
 </body>
 </html>
