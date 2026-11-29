@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DelayClaim · motion demo</title>
+<!--
+  Motion-graphics demo built in the style of Barty-Bart/motion-graphics `explainer-default` (MIT).
+  Contract: window.VIDEO = {w,h,duration}; window.seek(t) is a pure function of time; window.buildAudio(ctx) schedules sound.
+
+  BEAT SHEET (times match voiceover/script.json)
+  0.0  S1  "Introducing" -> brand gradient, DelayClaim name                       sfx: soft swell
+  4.5  S1  line "An AI agent that buys proof your flight was delayed." push-in, highlight "buys proof"
+ 10.0  S1  line "…and turns it into a claim worth up to €600." highlight "up to €600"
+ 14.0  S2  "Most people never claim." -> quote card "It was the weather." (airline)   whoosh
+ 22.0  S3  4-step pipeline: Price the case · Buy evidence · Test the excuse · Write the claim   tick per step
+ 34.0  S4  title "A real, paid run on Telegraph testnet." highlight "real, paid"
+ 39.0  S5  input types "BA117  LHR → JFK", 4 receipt cards (real live-run data), camera rides, close-up on an
+           inconclusive answer, receipt hash + Verify click                             key ticks, card ticks, click
+ 66.0  S6  title "Now a simulated case." + SIMULATION badge
+ 71.0  S7  sources 3 of 4 agree (214 min) -> weather card (calm) -> £260 count-up        ticks, chime
+ 84.0  S8  claim letter slides up, appendix rows fill, "$0.06 of evidence"
+ 92.0  S9  flight watch gauge 35 -> 95 -> 150 -> 195 min, crosses 180, investigation starts   tick per check
+107.0  S10 "No commission. / Independent proof. / A receipt for every fact."
+115.0  S11 end card on brand gradient: DelayClaim, delayclaim.onrender.com                chime
+-->
+<style>
+  :root { --canvas:#F7F7F8; --ink:#111114; --muted:#8A8A94; --line:#E7E7EC; --accent:#10B981; --accent-d:#047857; --hl:rgba(16,185,129,.18);
+          --red:#DC2626; --amber:#B45309; --blue:#2563EB; --font:"Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif; --mono:"Cascadia Mono",Consolas,monospace; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #0b0b0d; overflow: hidden; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--canvas); overflow: hidden; transform-origin: 0 0; font-family: var(--font); color: var(--ink); }
+  .layer { position: absolute; inset: 0; opacity: 0; will-change: opacity, transform, filter; }
+  .cam { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+  .center { position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); white-space: nowrap; }
+  .title { font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+  .title .hl { position: relative; padding: 0 .12em; }
+  .title .hl i { position: absolute; left: 0; top: .08em; bottom: .02em; background: var(--hl); border-radius: .18em; transform-origin: 0 50%; z-index: -1; }
+  .word { display: inline-block; }
+  .small { font-size: 15px; color: var(--muted); letter-spacing: .02em; }
+  #grad { position: absolute; inset: 0; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.18); }
+  .chip { display: inline-block; font: 600 12px var(--font); padding: 3px 9px; border-radius: 7px; border: 1px solid var(--line); background: #F4F4F6; color: #3f3f46; white-space: nowrap; }
+  .chip.g { background: #ECFDF5; color: var(--accent-d); border-color: #D1FAE5; }
+  .chip.r { background: #FEF2F2; color: var(--red); border-color: #FECACA; }
+  .chip.m { background: #F2F4F7; color: #475467; }
+  .mono { font-family: var(--mono); }
+  .badge { position: absolute; right: 40px; top: 36px; font: 700 15px var(--font); letter-spacing: .08em; color: var(--amber); background: #FFFBEB; border: 1px solid #FDE68A; padding: 8px 14px; border-radius: 10px; opacity: 0; }
+  /* pipeline */
+  .step { position: absolute; width: 230px; height: 150px; padding: 20px; }
+  .step .n { font: 700 12px var(--mono); color: var(--accent); letter-spacing: .1em; }
+  .step .t { font-size: 21px; font-weight: 600; margin-top: 8px; letter-spacing: -.01em; }
+  .step .d { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.4; white-space: normal; }
+  .arrow { position: absolute; height: 2px; background: var(--line); transform-origin: 0 50%; }
+  /* ledger */
+  .input { position: absolute; width: 760px; height: 74px; padding: 0 26px; display: flex; align-items: center; gap: 14px; font: 600 26px var(--mono); }
+  .caret { display: inline-block; width: 2px; height: 30px; background: var(--ink); }
+  .rc { position: absolute; width: 760px; height: 112px; padding: 18px 22px 18px 26px; overflow: hidden; }
+  .rc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, #d0d5dd); }
+  .rc .top { display: flex; align-items: center; gap: 10px; }
+  .rc .who { font-weight: 650; font-size: 17px; }
+  .rc .rank { color: var(--muted); font-size: 14px; }
+  .rc .right { margin-left: auto; display: flex; gap: 8px; }
+  .rc .find { margin-top: 9px; font-size: 15px; color: #3f3f46; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc .hash { margin-top: 7px; font: 12px var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+  .rc .hash b { color: var(--accent-d); font-family: var(--font); }
+  .quote { position: absolute; width: 900px; padding: 34px 40px; font-size: 28px; line-height: 1.4; white-space: normal; }
+  .quote small { display: block; font-size: 15px; color: var(--muted); margin-bottom: 10px; }
+  .quote mark { background: #FEF3C7; padding: 0 .15em; border-radius: 4px; color: inherit; }
+  .meter { position: absolute; width: 360px; padding: 18px 20px; }
+  .meter .k { font-size: 13px; color: var(--muted); }
+  .meter .v { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+  .bar { height: 8px; border-radius: 9px; background: #EEF0F3; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg,#34D399,var(--accent-d)); border-radius: 9px; }
+  .cursor { position: absolute; width: 26px; height: 26px; }
+  .ripple { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+  /* sim */
+  .dots { position: absolute; display: flex; gap: 18px; }
+  .dot { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; font-size: 38px; font-weight: 700; }
+  .dot.y { background: #ECFDF5; color: var(--accent-d); border: 2px solid #D1FAE5; }
+  .dot.n { background: #FEF2F2; color: var(--red); border: 2px solid #FECACA; }
+  .wx { position: absolute; width: 620px; padding: 26px 30px; background: #EFF6FF; border-color: #BFDBFE; }
+  .wx h4 { font-size: 22px; letter-spacing: -.01em; }
+  .wx .row { display: flex; justify-content: space-between; font-size: 18px; margin-top: 14px; color: #1f2937; }
+  .verdict { position: absolute; width: 520px; padding: 28px 32px; background: linear-gradient(135deg,#ECFDF5,#F0FDF9); border-color: #D1FAE5; }
+  .verdict .k { font-size: 15px; color: var(--muted); font-weight: 600; }
+  .verdict .amt { font-size: 96px; font-weight: 800; letter-spacing: -.04em; color: var(--accent-d); line-height: 1.05; }
+  .verdict .ex { font-size: 16px; color: #3f3f46; white-space: normal; }
+  /* letter */
+  .letter { position: absolute; width: 820px; height: 980px; padding: 56px 64px; font-family: Georgia, serif; }
+  .letter h3 { font: 700 30px var(--font); letter-spacing: -.02em; }
+  .letter .ln { height: 12px; border-radius: 6px; background: #EDEDF1; margin-top: 16px; }
+  .letter .sec { font: 700 13px var(--font); letter-spacing: .12em; color: var(--muted); margin-top: 34px; }
+  .letter .tr { display: grid; grid-template-columns: 30px 1fr 1fr 70px 70px; gap: 10px; font: 14px var(--font); padding: 10px 0; border-bottom: 1px solid #f0f0f3; white-space: nowrap; }
+  .letter .tr b { color: var(--accent-d); }
+  /* watch */
+  .watch { position: absolute; width: 900px; padding: 30px 34px 44px; background: linear-gradient(135deg,#EFF6FF,#F8FBFF); border-color: #BFDBFE; }
+  .watch.fired { background: linear-gradient(135deg,#ECFDF5,#F6FEFB); border-color: #D1FAE5; }
+  .watch .live { font: 700 14px var(--font); letter-spacing: .08em; color: var(--blue); }
+  .watch .big { font-size: 84px; font-weight: 800; letter-spacing: -.04em; margin-top: 8px; }
+  .gauge { position: relative; height: 16px; border-radius: 10px; background: #E0E7F1; margin-top: 16px; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 10px; }
+  .gauge .mk { position: absolute; top: -8px; bottom: -8px; width: 3px; background: var(--ink); border-radius: 2px; left: 75%; }
+  .gauge .mk span { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); font-size: 14px; color: #3f3f46; white-space: nowrap; }
+  .checks { position: absolute; width: 900px; }
+  .ck { display: flex; gap: 18px; align-items: center; padding: 12px 18px; margin-top: 10px; font-size: 17px; color: var(--muted); }
+  .ck b { color: var(--ink); } .ck .n { font: 700 14px var(--mono); color: var(--blue); }
+  .ck.hit { background: #ECFDF5; border-color: #D1FAE5; }
+  /* end */
+  .endname { font-size: 92px; font-weight: 750; letter-spacing: -.045em; color: #0b1220; }
+  .endurl { font-size: 26px; color: #0b1220; opacity: .8; margin-top: 14px; }
+  .endsub { font-size: 17px; color: #0b1220; opacity: .6; margin-top: 10px; }
+  .logo { width: 76px; height: 76px; border-radius: 22px; background: linear-gradient(135deg,#34D399,#059669); display: grid; place-items: center; margin: 0 auto 22px; box-shadow: 0 18px 40px -14px rgba(5,150,105,.7); }
+  /* preview controls */
+  #ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: #18181b; color: #fff; font: 13px var(--font); }
+  #ctl input { flex: 1; } #ctl button { padding: 6px 12px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="grad" width="1920" height="1080"></canvas>
+
+  <!-- S1 -->
+  <div class="layer" id="s1a"><div class="cam" id="s1aCam"><div class="center small" style="font-size:22px;letter-spacing:.3em;color:#52525b">INTRODUCING</div></div></div>
+  <div class="layer" id="s1b"><div class="cam"><div class="center" style="text-align:center">
+    <div class="logo"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="endname" style="font-size:78px">DelayClaim</div>
+    <div class="endsub" style="font-size:20px">Flight-delay claims, backed by evidence</div></div></div></div>
+  <div class="layer" id="s1c"><div class="cam" id="s1cCam"><div class="center title" id="s1cT"></div></div></div>
+  <div class="layer" id="s1d"><div class="cam" id="s1dCam"><div class="center title" id="s1dT"></div></div></div>
+
+  <!-- S2 -->
+  <div class="layer" id="s2a"><div class="cam" id="s2aCam"><div class="center title" id="s2aT"></div></div></div>
+  <div class="layer" id="s2b"><div class="cam" id="s2bCam"><div class="center"><div class="quote card" id="s2q" style="left:-450px;top:-90px">
+    <small>Reply from the airline</small>“Your flight was delayed due to <mark>adverse weather</mark>, an extraordinary circumstance. No compensation is due.”</div></div></div></div>
+
+  <!-- S3 -->
+  <div class="layer" id="s3"><div class="cam" id="s3Cam"><div class="center" style="width:1100px;height:420px" id="s3Wrap"></div></div></div>
+
+  <!-- S4 -->
+  <div class="layer" id="s4"><div class="cam" id="s4Cam"><div class="center title" id="s4T"></div></div></div>
+
+  <!-- S5 -->
+  <div class="layer" id="s5"><div class="cam" id="s5Cam"><div class="center" style="width:1240px;height:900px" id="s5Wrap"></div></div></div>
+
+  <!-- S6 -->
+  <div class="layer" id="s6"><div class="cam" id="s6Cam"><div class="center title" id="s6T"></div></div></div>
+
+  <!-- S7 -->
+  <div class="layer" id="s7"><div class="cam" id="s7Cam"><div class="center" style="width:1300px;height:820px" id="s7Wrap"></div></div></div>
+
+  <!-- S8 -->
+  <div class="layer" id="s8"><div class="cam" id="s8Cam"><div class="center" style="width:1400px;height:1000px" id="s8Wrap"></div></div></div>
+
+  <!-- S9 -->
+  <div class="layer" id="s9"><div class="cam" id="s9Cam"><div class="center" style="width:1000px;height:820px" id="s9Wrap"></div></div></div>
+
+  <!-- S10 -->
+  <div class="layer" id="s10"><div class="cam" id="s10Cam"><div class="center" style="text-align:center" id="s10Wrap"></div></div></div>
+
+  <!-- S11 -->
+  <div class="layer" id="s11"><div class="cam" id="s11Cam"><div class="center" style="text-align:center">
+    <div class="logo"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="endname">DelayClaim</div>
+    <div class="endurl">delayclaim.onrender.com</div>
+    <div class="endsub">Built on Telegraph testnet · Hackathon Season II · Mission 15</div></div></div></div>
+
+  <div class="badge" id="simBadge">SIMULATION</div>
+  <div class="small" id="netTag" style="position:absolute;left:40px;top:40px;font-size:15px;opacity:0"></div>
+</div>
+<div id="ctl"><button id="pp">Play</button><input id="scrub" type="range" min="0" max="125" step="0.01" value="0"><span id="tt">0.00</span></div>
+
+<script>
+// ---------- helpers (from the skill) ----------
+function spring(t, w = 14, z = 0.82) { if (t <= 0) return 0; if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t); const wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); }
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => (x = clamp(x), x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const kf = keys => t => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) { const [a, va] = keys[i - 1], [b, vb, e = ease] = keys[i]; if (t <= b) return lerp(va, vb, e((t - a) / (b - a))); } return keys[keys.length - 1][1]; };
+const rng = s => () => (s = (s + 0x6D2B79F5) | 0, s = Math.imul(s ^ (s >>> 15), 1 | s), s ^= s + Math.imul(s ^ (s >>> 7), 61 | s), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
+const $ = id => document.getElementById(id);
+
+window.VIDEO = { w: 1920, h: 1080, duration: 125 };
+const RENDER = location.search.includes("render");
+
+// ---------- brand gradient (drawn once, moved later) ----------
+const gctx = $("grad").getContext("2d");
+function drawGrad(phase) {
+  const g = gctx; g.clearRect(0, 0, 1920, 1080);
+  const base = g.createLinearGradient(0, 0, 1920, 1080);
+  base.addColorStop(0, "#ffffff"); base.addColorStop(.55, "#E6FBF3"); base.addColorStop(1, "#A7F3D0");
+  g.fillStyle = base; g.fillRect(0, 0, 1920, 1080);
+  for (let i = 0; i < 5; i++) {
+    const off = (phase * 120 + i * 420) % 2600 - 600;
+    const band = g.createLinearGradient(off, 0, off + 520, 1080);
+    band.addColorStop(0, "rgba(255,255,255,0)"); band.addColorStop(.5, `rgba(255,255,255,${.35 - i * .04})`); band.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = band; g.beginPath(); g.moveTo(off, 0); g.lineTo(off + 700, 0); g.lineTo(off + 1300, 1080); g.lineTo(off + 600, 1080); g.closePath(); g.fill();
+  }
+}
+
+// ---------- titles with a sweeping highlight ----------
+function makeTitle(el, text, hl) {
+  const i = text.indexOf(hl);
+  const parts = hl && i >= 0 ? [text.slice(0, i), hl, text.slice(i + hl.length)] : [text, "", ""];
+  const words = (s) => s.split(/(\s+)/).map(w => w.trim() ? `<span class="word">${w}</span>` : w).join("");
+  el.innerHTML = words(parts[0]) + (parts[1] ? `<span class="hl word"><i></i>${parts[1]}</span>` : "") + words(parts[2]);
+  return { words: [...el.querySelectorAll(".word")], hl: el.querySelector(".hl i") };
+}
+function animTitle(T, t, t0) {
+  T.words.forEach((w, k) => { const p = easeOut(seg(t, t0 + k * 0.07, t0 + k * 0.07 + 0.45)); w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 14}px)`; w.style.filter = `blur(${(1 - p) * 4}px)`; });
+  if (T.hl) T.hl.style.transform = `scaleX(${ease(seg(t, t0 + 0.9, t0 + 1.5))})`;
+}
+const T1c = makeTitle($("s1cT"), "An AI agent that buys proof your flight was delayed.", "buys proof");
+const T1d = makeTitle($("s1dT"), "…and turns it into a claim worth up to €600.", "up to €600");
+const T2a = makeTitle($("s2aT"), "Most people never claim. Airlines say:", "never claim");
+const T4 = makeTitle($("s4T"), "A real, paid run on Telegraph testnet.", "real, paid");
+const T6 = makeTitle($("s6T"), "Now a simulated case, clearly labelled.", "simulated");
+
+// ---------- S3 pipeline ----------
+const steps = [["01", "Price the case", "Sets its own budget from what's at stake"], ["02", "Buy evidence", "Pays ranked providers on Telegraph"], ["03", "Test the excuse", "Buys weather data if weather is blamed"], ["04", "Write the claim", "Applies EU261 / UK261, attaches receipts"]];
+$("s3Wrap").innerHTML = steps.map((s, i) => `<div class="step card" id="st${i}" style="left:${i * 290}px;top:120px"><div class="n">STEP ${s[0]}</div><div class="t">${s[1]}</div><div class="d">${s[2]}</div></div>`).join("")
+  + [0, 1, 2].map(i => `<div class="arrow" id="ar${i}" style="left:${i * 290 + 235}px;top:195px;width:50px"></div>`).join("")
+  + `<div class="center title" style="left:550px;top:20px;font-size:24px;color:#52525b" id="s3h">How it works</div>`;
+
+// ---------- S5 ledger (real data from the first live testnet run, 29 Nov 2026) ----------
+const receipts = [
+  ["ChainSight", "#1", "Not disrupted", "r", "On time · “No known weather, technical or staffing issues reported”", "0xb01056ca11f7…cf929f", "#DC2626"],
+  ["TxLens", "#2", "Inconclusive", "m", "Not disrupted · “…what happened on that day cannot be confirmed…”", "0x1dc7fec0cf5d…c90b0", "#98A2B3"],
+  ["VeriReceipt", "#4", "Unusable", "m", "unverified · no verdict returned", "0x6990ab39d6c1…ae9fb", "#98A2B3"],
+  ["PREFLIGHT", "#6", "Inconclusive", "m", "No disruption · “airline-side delays would not show in these sources”", "0x26dabc4571a7…f381", "#98A2B3"],
+];
+$("s5Wrap").innerHTML = `<div class="input card" id="inp" style="left:0;top:0"><span style="color:#8A8A94;font:600 16px var(--font)">FLIGHT</span><span id="inpT"></span><span class="caret" id="caret"></span>
+    <span style="margin-left:auto" class="chip g" id="liveChip">● Live testnet</span></div>`
+  + receipts.map((r, i) => `<div class="rc card" id="rc${i}" style="left:0;top:${110 + i * 128}px;--c:${r[6]}"><div class="top"><span class="who">${r[0]}</span><span class="rank">rank ${r[1]}</span>
+      <span class="right"><span class="chip ${r[3]}">${r[2]}</span><span class="chip mono">$0.01</span></span></div><div class="find">${r[4]}</div>
+      <div class="hash"><span>receipt ${r[5]}</span><b id="vf${i}">Verify ↗</b></div></div>`).join("")
+  + `<div class="meter card" id="meter" style="left:820px;top:110px"><div class="k">Evidence spend</div><div class="v"><span id="spendV">$0.00</span><span style="font-size:15px;color:#8A8A94;font-weight:500"> / $0.10 budget</span></div><div class="bar"><i id="spendB" style="width:0"></i></div></div>`
+  + `<div class="meter card" id="cons" style="left:820px;top:250px"><div class="k">Consensus</div><div style="font-size:19px;font-weight:650;margin-top:6px">1 usable source</div><div class="chip" style="margin-top:8px;background:#FFFBEB;color:#B45309;border-color:#FDE68A">WEAK EVIDENCE</div><div class="k" style="margin-top:10px;white-space:normal">2 providers couldn't see the flight, so they don't vote.</div></div>`
+  + `<div class="quote card" id="zoomQ" style="left:120px;top:300px;width:900px"><small>TxLens, rank #2 · classified <b>Inconclusive</b></small>“No live aircraft is transmitting… what happened on that day <mark>cannot be confirmed</mark> from it.”</div>`
+  + `<svg class="cursor" id="cur" viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.5L9 20z" fill="#111" stroke="#fff" stroke-width="1.5"/></svg><div class="ripple" id="rip"></div>`;
+
+// ---------- S7 simulation verdict ----------
+$("s7Wrap").innerHTML = `<div class="small center" style="left:650px;top:30px;font-size:17px" id="s7h">4 independent providers · simulated</div>
+  <div class="dots" id="dots" style="left:440px;top:90px">${["y", "y", "y", "n"].map((c, i) => `<div class="dot ${c}" id="d${i}">${c === "y" ? "✓" : "✕"}</div>`).join("")}</div>
+  <div class="center title" id="s7c" style="left:650px;top:250px;font-size:28px">3 of 4 agree · <b>214 min</b> late <span class="chip g" style="vertical-align:4px">STRONG</span></div>
+  <div class="wx card" id="wx" style="left:20px;top:360px"><h4>☀ Weather excuse contradicted</h4><div class="row"><span>LHR · 28 Nov</span><b>partly cloudy · 0.4 mm</b></div><div class="row"><span>JFK · 28 Nov</span><b>partly cloudy · 0.4 mm</b></div></div>
+  <div class="verdict card" id="vd" style="left:720px;top:350px"><div class="k">Compensation owed · UK261</div><div class="amt" id="amt">£0</div><div class="ex">214 min on a 5,540 km flight. Halved: long-haul, 3–4 h late.</div></div>`;
+
+// ---------- S8 letter ----------
+const rows = [["1", "First opinion", "delayed · 214 min", "$0.01"], ["2", "Corroboration", "delayed · 208 min", "$0.01"], ["3", "Corroboration", "delayed · 221 min", "$0.01"], ["4", "Corroboration", "on time", "$0.01"], ["5", "Weather at LHR", "partly cloudy", "$0.01"], ["6", "Weather at JFK", "partly cloudy", "$0.01"]];
+$("s8Wrap").innerHTML = `<div class="letter card" id="letter" style="left:290px;top:0">
+  <h3>Compensation claim: flight BA117</h3>
+  ${[92, 100, 76, 100, 88, 60].map(w => `<div class="ln" style="width:${w}%"></div>`).join("")}
+  <div style="font:600 18px var(--font);margin-top:22px">I am requesting <b style="color:#047857">£260</b> under UK261. Weather data shows no extraordinary circumstance.</div>
+  ${[96, 70].map(w => `<div class="ln" style="width:${w}%"></div>`).join("")}
+  <div class="sec">APPENDIX · VERIFIABLE EVIDENCE</div>
+  ${rows.map((r, i) => `<div class="tr" id="tr${i}"><span>${r[0]}</span><span>${r[1]}</span><span>${r[2]}</span><span>${r[3]}</span><b>verify</b></div>`).join("")}
+  </div>
+  <div class="meter card" id="cost" style="left:1150px;top:620px;width:250px"><div class="k">Total evidence cost</div><div class="v">$0.06</div></div>`;
+
+// ---------- S9 watch ----------
+const checks = [[35, 92.8], [95, 95.4], [150, 98.0], [195, 100.6]];
+$("s9Wrap").innerHTML = `<div class="watch card" id="watch" style="left:50px;top:0"><div class="live" id="wLive">● FLIGHT WATCH · BA117</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big" id="wBig">— min</div><div class="small" id="wSpent">$0.00 spent</div></div>
+    <div class="gauge"><i id="wFill"></i><div class="mk"><span>Claim threshold · 180 min</span></div></div></div>
+  <div class="checks" id="checks" style="left:50px;top:330px">${checks.map((c, i) => `<div class="ck card" id="ck${i}"><span class="n">#${i + 1}</span><b>delayed · ${c[0]} min</b><span>one status check</span><span class="chip mono" style="margin-left:auto">$0.01</span></div>`).join("")}
+  <div class="ck card hit" id="ckGo"><span class="n" style="color:#047857">→</span><b>Threshold crossed: full investigation started</b></div></div>`;
+
+// ---------- S10 ----------
+const lines10 = [["No commission.", "No commission"], ["Independent proof.", "Independent"], ["A receipt for every fact.", "receipt"]];
+$("s10Wrap").innerHTML = lines10.map((l, i) => `<div class="title" id="l10_${i}" style="font-size:58px;margin:22px 0;position:relative;font-weight:600"></div>`).join("");
+const T10 = lines10.map((l, i) => makeTitle($("l10_" + i), l[0], l[1]));
+
+// ---------- layer visibility: soft blur-dissolve between scenes ----------
+function layer(id, t, a, b, fade = 0.4) {
+  const el = $(id); const inP = seg(t, a, a + fade), outP = seg(t, b - fade, b);
+  const o = t < a || t > b ? 0 : Math.min(inP, 1 - outP);
+  el.style.opacity = o; el.style.filter = o < 1 && o > 0 ? `blur(${(1 - o) * 8}px)` : "none";
+  el.style.display = o <= 0 ? "none" : "block";
+  return o > 0;
+}
+const setCam = (id, x, y, s) => { $(id).style.transform = `translate(${-x * s}px, ${-y * s}px) scale(${s})`; };
+// for scenes with a sized wrapper: aim the camera at point (x, y) inside that wrapper
+const camAt = (id, x, y, s) => { const c = $(id).firstElementChild; setCam(id, x - c.offsetWidth / 2, y - c.offsetHeight / 2, s); };
+const show = (el, p, dy = 18) => { el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; };
+
+// ---------- the timeline ----------
+window.seek = function (t) {
+  t = clamp(t, 0, VIDEO.duration);
+  // background: brand gradient for S1b and S11
+  const gradOn = Math.max(seg(t, 2.6, 3.4) * (1 - seg(t, 4.2, 4.8)), seg(t, 114.8, 115.6));
+  $("grad").style.opacity = gradOn; if (gradOn > 0) drawGrad(t);
+
+  // S1
+  if (layer("s1a", t, 0.2, 2.9)) { setCam("s1aCam", 0, 0, lerp(1, 1.25, ease(seg(t, 0.2, 2.9)))); }
+  if (layer("s1b", t, 2.7, 4.8)) { $("s1b").querySelector(".center").style.transform = `translate(-50%,-50%) scale(${lerp(.92, 1, easeOut(seg(t, 2.7, 3.8)))})`; }
+  if (layer("s1c", t, 4.6, 10.2)) { animTitle(T1c, t, 4.8); setCam("s1cCam", 0, 0, kf([[4.6, 1], [6.6, 1], [9.6, 1.9]])(t)); }
+  if (layer("s1d", t, 10.0, 14.2)) { animTitle(T1d, t, 10.2); setCam("s1dCam", 0, 0, kf([[10, 1], [11.6, 1], [13.9, 1.8]])(t)); }
+
+  // S2
+  if (layer("s2a", t, 14.0, 17.4)) { animTitle(T2a, t, 14.2); setCam("s2aCam", 0, 0, kf([[14, 1], [15.4, 1], [17.2, 1.7]])(t)); }
+  if (layer("s2b", t, 17.2, 22.2)) { const p = easeOut(seg(t, 17.3, 18.1)); $("s2q").style.opacity = p; setCam("s2bCam", 0, 0, kf([[17.2, 1.15], [18.2, 1.3], [21.9, 1.55]])(t)); }
+
+  // S3
+  if (layer("s3", t, 22.0, 34.2)) {
+    show($("s3h"), easeOut(seg(t, 22.2, 22.8)));
+    steps.forEach((_, i) => show($("st" + i), easeOut(seg(t, 23 + i * 2.4, 23.6 + i * 2.4)), 30));
+    [0, 1, 2].forEach(i => { const p = ease(seg(t, 24.2 + i * 2.4, 25 + i * 2.4)); $("ar" + i).style.transform = `scaleX(${p})`; $("ar" + i).style.background = p >= 1 ? "#10B981" : "#E7E7EC"; });
+    // camera rides from step to step, then pulls back
+    const cx = kf([[22, 550], [23, 115], [25.4, 405], [27.8, 695], [30.2, 985], [32.2, 550]])(t);
+    const cs = kf([[22, .9], [23, 1.55], [30.2, 1.55], [32.2, 1.05], [34.2, 1.05]])(t);
+    camAt("s3Cam", cx, 195, cs);
+  }
+
+  // S4
+  if (layer("s4", t, 34.0, 39.2)) { animTitle(T4, t, 34.2); setCam("s4Cam", 0, 0, kf([[34, 1], [35.6, 1], [38.9, 1.8]])(t)); }
+
+  // S5 ledger
+  $("netTag").style.opacity = t > 39.4 && t < 65.8 ? 1 : 0; $("netTag").textContent = "Telegraph testnet · real run · 29 Nov 2026";
+  if (layer("s5", t, 39.0, 66.2)) {
+    const typed = "BA117   LHR → JFK"; const n = Math.round(clamp((t - 39.6) * 14, 0, typed.length));
+    $("inpT").textContent = typed.slice(0, n); $("caret").style.opacity = (t < 41.2 && Math.floor(t * 2) % 2 === 0) || (n < typed.length) ? 1 : 0;
+    show($("inp"), easeOut(seg(t, 39.1, 39.6)));
+    let spend = 0;
+    receipts.forEach((_, i) => { const a = 42 + i * 1.6; const p = easeOut(seg(t, a, a + .5)); show($("rc" + i), p, 26); if (t > a + .3) spend += .01; });
+    $("spendV").textContent = `$${spend.toFixed(2)}`; $("spendB").style.width = (spend / .10 * 100) + "%";
+    show($("meter"), easeOut(seg(t, 41.6, 42.2))); show($("cons"), easeOut(seg(t, 49.2, 49.8)));
+    // close-up quote on the inconclusive answer
+    const zq = easeOut(seg(t, 52.4, 53.0)) * (1 - seg(t, 58.6, 59.2)); show($("zoomQ"), zq, 20);
+    ["rc0", "rc1", "rc2", "rc3", "meter", "cons", "inp"].forEach(id => { if (zq > 0) $(id).style.opacity = Math.min(+$(id).style.opacity, 1 - zq * .85); });
+    // camera: input close-up -> ledger -> pull back -> quote -> verify click
+    const cx = kf([[39, 380], [41.4, 380], [43, 380], [47.5, 380], [49.5, 600], [52.4, 600], [53.2, 570], [59, 570], [60, 380], [66, 600]])(t);
+    const cy = kf([[39, 37], [41.4, 37], [43, 230], [47.5, 330], [49.5, 330], [52.4, 380], [53.2, 380], [59, 380], [60, 280], [66, 380]])(t);
+    const cs = kf([[39, 1.9], [41.4, 1.9], [43, 1.35], [47.5, 1.25], [49.5, 1.0], [52.4, 1.0], [53.2, 1.3], [59, 1.3], [60, 1.75], [64.5, 1.75], [66, 1.0]])(t);
+    camAt("s5Cam", cx, cy, cs);
+    // cursor clicks Verify on card 1
+    const vx = 700, vy = 110 + 128 + 92;
+    const cp = ease(seg(t, 60.2, 61.6)); $("cur").style.left = lerp(560, vx, cp) + "px"; $("cur").style.top = lerp(560, vy, cp) + "px";
+    $("cur").style.opacity = t > 60 && t < 65.6 ? 1 : 0;
+    const press = seg(t, 62, 62.15) * (1 - seg(t, 62.15, 62.3)); $("cur").style.transform = `scale(${1 - press * .15})`;
+    const rp = seg(t, 62.05, 62.8); $("rip").style.left = vx + 6 + "px"; $("rip").style.top = vy + 6 + "px"; $("rip").style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0; $("rip").style.transform = `scale(${.3 + rp})`;
+    $("vf1").style.textDecoration = t > 62.1 ? "underline" : "none";
+  }
+
+  // S6
+  if (layer("s6", t, 66.0, 71.2)) { animTitle(T6, t, 66.2); setCam("s6Cam", 0, 0, kf([[66, 1], [67.6, 1], [70.9, 1.75]])(t)); }
+  $("simBadge").style.opacity = t > 67 && t < 107 ? Math.min(seg(t, 67, 67.5), 1 - seg(t, 106.5, 107)) : 0;
+
+  // S7
+  if (layer("s7", t, 71.0, 84.2)) {
+    show($("s7h"), easeOut(seg(t, 71.2, 71.8)));
+    [0, 1, 2, 3].forEach(i => { const p = spring(t - (71.6 + i * .45), 16, .78); $("d" + i).style.transform = `scale(${clamp(p, 0, 1.2)})`; $("d" + i).style.opacity = clamp(p * 1.5); });
+    show($("s7c"), easeOut(seg(t, 74, 74.6)));
+    show($("wx"), easeOut(seg(t, 76.6, 77.2)), 30); show($("vd"), easeOut(seg(t, 79.4, 80)), 30);
+    $("amt").textContent = "£" + Math.round(lerp(0, 260, ease(seg(t, 79.8, 81.4))));
+    const cx = kf([[71, 650], [75.8, 650], [77.2, 330], [79, 330], [80.2, 980], [82.4, 980], [84, 650]])(t);
+    const cy = kf([[71, 200], [75.8, 200], [77.2, 470], [79, 470], [80.2, 470], [82.4, 470], [84, 420]])(t);
+    const cs = kf([[71, 1.3], [75.8, 1.3], [77.2, 1.4], [79, 1.4], [80.2, 1.5], [82.4, 1.5], [84, 1.0]])(t);
+    camAt("s7Cam", cx, cy, cs);
+  }
+
+  // S8
+  if (layer("s8", t, 84.0, 92.2)) {
+    show($("letter"), easeOut(seg(t, 84.1, 85.0)), 80);
+    rows.forEach((_, i) => { const p = easeOut(seg(t, 86.4 + i * .35, 86.8 + i * .35)); $("tr" + i).style.opacity = p; });
+    show($("cost"), easeOut(seg(t, 89.2, 89.8)), 20);
+    const cy = kf([[84, 300], [86, 300], [88.4, 760], [90.6, 760], [92, 500]])(t);
+    const cx = kf([[84, 700], [88.4, 700], [89.2, 900], [92, 700]])(t);
+    const cs = kf([[84, 1.0], [86, 1.15], [88.4, 1.35], [90.6, 1.35], [92, 0.95]])(t);
+    camAt("s8Cam", cx, cy, cs);
+  }
+
+  // S9
+  if (layer("s9", t, 92.0, 107.2)) {
+    show($("watch"), easeOut(seg(t, 92.1, 92.7)));
+    let delay = 0, spent = 0;
+    checks.forEach((c, i) => { const p = easeOut(seg(t, c[1], c[1] + .4)); show($("ck" + i), p, 14); if (t >= c[1]) { delay = c[0]; spent = (i + 1) * .01; } });
+    const shown = Math.round(delay ? lerp(i0(delay), delay, ease(seg(t, lastCheck(t), lastCheck(t) + .6))) : 0);
+    $("wBig").textContent = delay ? `${shown} min` : "— min"; $("wSpent").textContent = `$${spent.toFixed(2)} spent`;
+    const w = Math.min(100, shown / 180 * 75);
+    const fired = t > 101.2;
+    $("wFill").style.width = w + "%"; $("wFill").style.background = fired ? "linear-gradient(90deg,#34D399,#059669)" : shown > 140 ? "linear-gradient(90deg,#FBBF24,#F97316)" : "linear-gradient(90deg,#93C5FD,#3B82F6)";
+    $("watch").className = "watch card" + (fired ? " fired" : ""); $("wLive").style.color = fired ? "#047857" : "#2563EB";
+    $("wLive").textContent = fired ? "● THRESHOLD CROSSED · INVESTIGATING" : "● FLIGHT WATCH · BA117";
+    show($("ckGo"), easeOut(seg(t, 101.6, 102.2)), 14);
+    const cy = kf([[92, 140], [100.4, 140], [102.2, 480], [104.6, 480], [107, 380]])(t);
+    const cs = kf([[92, 1.25], [100.4, 1.25], [102.2, 1.15], [104.6, 1.15], [107, 0.95]])(t);
+    camAt("s9Cam", 500, cy, cs);
+  }
+
+  // S10
+  if (layer("s10", t, 107.0, 115.2)) {
+    T10.forEach((T, i) => animTitle(T, t, 107.3 + i * 1.7));
+    setCam("s10Cam", 0, 0, kf([[107, 1.0], [114.8, 1.22]])(t));
+  }
+
+  // S11
+  if (layer("s11", t, 115.0, 125.01, 0.5)) {
+    $("s11").querySelector(".center").style.transform = `translate(-50%,-50%) scale(${lerp(.94, 1, easeOut(seg(t, 115, 116.4)))})`;
+  }
+  if (!RENDER) { $("scrub").value = t; $("tt").textContent = t.toFixed(2); }
+};
+function lastCheck(t) { let last = 0; for (const c of checks) if (t >= c[1]) last = c[1]; return last; }
+function i0(delay) { const k = checks.findIndex(c => c[0] === delay); return k > 0 ? checks[k - 1][0] : 0; }
+
+// ---------- sound: voice-over + soft music bed + small effects ----------
+function loadBuffer(ctx, url) {
+  return new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open("GET", url); x.responseType = "arraybuffer";
+    x.onload = () => ctx.decodeAudioData(x.response, res, rej); x.onerror = rej; x.send(); });
+}
+window.buildAudio = async function (ctx) {
+  const out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination);
+  // voice-over
+  try { const vo = await loadBuffer(ctx, "voiceover.wav"); const s = ctx.createBufferSource(); s.buffer = vo; const g = ctx.createGain(); g.gain.value = 1.0; s.connect(g).connect(out); s.start(0); } catch (e) { console.warn("voice-over not loaded", e); }
+  // music bed: soft pad chords at 104 BPM, quiet
+  const bpm = 104, beat = 60 / bpm, bar = beat * 4;
+  const chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 60], [55, 59, 62, 67]]; // Am7 F C G
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const music = ctx.createGain(); music.gain.value = 0.045; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1800; music.connect(lp).connect(out);
+  for (let b = 0, t = 0.5; t < VIDEO.duration - 1; b++, t += bar) {
+    const ch = chords[b % 4];
+    for (const m of ch) {
+      const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = hz(m);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .8); g.gain.linearRampToValueAtTime(.35, t + bar - .4); g.gain.linearRampToValueAtTime(0, t + bar + .3);
+      o.connect(g).connect(music); o.start(t); o.stop(t + bar + .4);
+    }
+    // gentle pluck on beats 1 and 3 after the open
+    if (t > 4) for (const k of [0, 2]) {
+      const pt = t + k * beat, o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = hz(ch[(b + k) % 4] + 12);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, pt); g.gain.linearRampToValueAtTime(.35, pt + .01); g.gain.exponentialRampToValueAtTime(.001, pt + .9);
+      o.connect(g).connect(music); o.start(pt); o.stop(pt + 1);
+    }
+  }
+  // fade music out at the end
+  music.gain.setValueAtTime(0.045, VIDEO.duration - 4); music.gain.linearRampToValueAtTime(0, VIDEO.duration - .3);
+  // effects
+  const R = rng(7); const noise = ctx.createBuffer(1, ctx.sampleRate * .3, ctx.sampleRate); const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
+  const tick = (t, f = 2400, v = .05) => { const s = ctx.createBufferSource(); s.buffer = noise; const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 6; const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + .06); s.connect(bp).connect(g).connect(out); s.start(t); s.stop(t + .08); };
+  const chime = (t, v = .06) => [76, 83, 88].forEach((m, i) => { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = hz(m); const g = ctx.createGain(); g.gain.setValueAtTime(0, t + i * .07); g.gain.linearRampToValueAtTime(v, t + i * .07 + .01); g.gain.exponentialRampToValueAtTime(.0005, t + i * .07 + 1.4); o.connect(g).connect(out); o.start(t + i * .07); o.stop(t + 1.6); });
+  for (let i = 0; i < 17; i++) tick(39.6 + i / 14, 3200, .03);            // typing
+  [42, 43.6, 45.2, 46.8].forEach(t => tick(t + .2, 1500, .06));             // receipt cards
+  [23, 25.4, 27.8, 30.2].forEach(t => tick(t, 1800, .05));                  // steps
+  tick(62.05, 1200, .08);                                                    // click
+  [71.6, 72.05, 72.5, 72.95].forEach(t => tick(t, 2000, .05));             // source dots
+  chime(81.4, .05); checks.forEach(c => tick(c[1], 1700, .06)); chime(101.2, .05); chime(115.4, .06);
+};
+
+// ---------- preview ----------
+let buf, ac, src, startAt = 0, offset = 0, playing = false;
+async function play() { ac ??= new AudioContext(); if (!buf) { const off = new OfflineAudioContext(2, Math.ceil(48000 * VIDEO.duration), 48000); await buildAudio(off); buf = await off.startRendering(); }
+  src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start(0, offset % VIDEO.duration); startAt = ac.currentTime; playing = true; $("pp").textContent = "Pause"; }
+function pause() { if (!playing) return; offset += ac.currentTime - startAt; src.stop(); playing = false; $("pp").textContent = "Play"; }
+function now() { return playing ? (offset + ac.currentTime - startAt) % VIDEO.duration : offset; }
+if (RENDER) { $("ctl").remove(); } else {
+  const fit = () => { const s = Math.min(innerWidth / 1920, (innerHeight - 44) / 1080); $("stage").style.transform = `scale(${s})`; }; fit(); addEventListener("resize", fit);
+  $("pp").onclick = () => playing ? pause() : play();
+  $("scrub").oninput = e => { const was = playing; pause(); offset = +e.target.value; seek(offset); if (was) play(); };
+  (function loop() { seek(now()); requestAnimationFrame(loop); })();
+}
+seek(0);
+</script>
+</body>
+</html>
