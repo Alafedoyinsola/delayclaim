@@ -54,6 +54,11 @@ Say clearly which parts are live testnet and which are simulation.
 - `npm test` output (29 passing).
 - Links to the public updates below.
 
+## Public updates posted
+
+- Nov 29: https://x.com/DeeExchang17812/status/2127175463256625380 (long post + 2:05 demo video)
+- Demo video on YouTube: https://youtu.be/sMfXG3zi3aA
+
 ## 5. Showcase permission
 
 TODO: decide what text, images and recordings Telegraph may share, and whether buyer introductions are welcome.
