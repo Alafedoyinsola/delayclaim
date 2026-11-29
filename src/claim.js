@@ -1,8 +1,17 @@
-// Turns the assessment + Telegraph evidence into a ready-to-send claim letter (Markdown).
+// Turns the agent's findings into a ready-to-send claim letter (Markdown) with an evidence appendix.
+import { verifyUrl } from "./telegraph.js";
 
-export function draftClaim({ trip, facts, assessment, evidence }) {
-  const r = evidence.receipt || {};
-  const lines = [
+export function draftClaim({ trip, consensus: c, assessment, weather, purchases, simulated }) {
+  const v = c.verdict;
+  const what = assessment.decision === "cancelled" ? "This flight was cancelled." : `This flight arrived ${v.delay_minutes} minutes late.`;
+  const travel = purchases.filter((p) => p.intent.startsWith("TRAVEL"));
+  const total = purchases.reduce((s, p) => s + (p.price || 0), 0);
+
+  const L = [];
+  if (simulated) {
+    L.push("> ⚠️ **SIMULATION.** This letter was produced from simulated data. Nothing was bought and it must not be sent.", "");
+  }
+  L.push(
     `# Compensation claim: flight ${trip.flight} on ${trip.date}`,
     "",
     `To: ${trip.airline || "[Airline]"} Customer Relations`,
@@ -10,44 +19,53 @@ export function draftClaim({ trip, facts, assessment, evidence }) {
     "",
     "Dear Customer Relations team,",
     "",
-    `I was booked on flight ${trip.flight} from ${trip.from} to ${trip.to} on ${trip.date}. ` +
-      (assessment.decision === "cancelled"
-        ? "This flight was cancelled."
-        : `This flight arrived ${facts.delay_minutes} minutes late.`),
+    `I was booked on flight ${trip.flight} from ${trip.from} to ${trip.to} on ${trip.date}. ${what}`,
     "",
-    `Under ${assessment.law}, a disruption of this kind on a ${assessment.distance_km} km flight entitles each passenger to ` +
-      `**${assessment.amount_display}** in compensation. I am requesting that amount.`,
+    `Under ${assessment.law}, a disruption of this kind on a ${assessment.distance_km} km flight entitles each passenger to **${assessment.amount_display}** in compensation. I am requesting that amount.`,
     "",
-    facts.reason
-      ? `The reported cause was: "${facts.reason}". If you consider this an extraordinary circumstance, please provide evidence of it, as the regulation requires.`
-      : "If you believe an extraordinary circumstance applies, please provide evidence of it, as the regulation requires.",
-    "",
-    "Please pay the compensation to me within 14 days, or explain in writing why you are refusing.",
+    `This disruption has been independently confirmed: ${c.explanation} The verifiable records are listed in the appendix.`,
+    ""
+  );
+
+  if (weather?.verdict === "calm") {
+    L.push(
+      `I understand the cause has been given as "${v.reason}". Independent weather observations for both airports on ${trip.date} show no severe conditions (${weather.lines.join("; ")}). ` +
+        "Weather therefore does not appear to be an extraordinary circumstance in this case. If you maintain that it was, please provide the specific evidence, as the regulation requires.",
+      ""
+    );
+  } else if (v.reason) {
+    L.push(`The reported cause was "${v.reason}". If you consider this an extraordinary circumstance, please provide evidence of it, as the regulation requires.`, "");
+  }
+
+  L.push(
+    "Please pay the compensation within 14 days, or explain in writing why you are refusing.",
     "",
     "Yours sincerely,",
     trip.passenger || "[Passenger name]",
     "",
     "---",
     "",
-    "## Evidence: independently verified disruption report",
+    "## Appendix: verifiable evidence",
     "",
-    "This disruption was verified through the Telegraph intelligence network. Anyone can look up the record below.",
+    `Bought autonomously through the Telegraph intelligence network for **$${total.toFixed(2)}** in total. Evidence strength: **${c.strength}** (${c.agreeing} of ${c.sources} sources agree).`,
     "",
-    `| Field | Value |`,
-    `|---|---|`,
-    `| Reported status | ${facts.status ?? "n/a"} |`,
-    `| Delay (minutes) | ${facts.delay_minutes ?? "n/a"} |`,
-    `| Intent | ${evidence.answer.intent} |`,
-    `| Answering provider | ${evidence.answer.miner_name ?? ""} (id ${evidence.answer.miner_id}) |`,
-    `| Signal hash | \`${evidence.answer.signal_hash}\` |`,
-    `| Receipt hash | \`${r.receipt_hash ?? "n/a"}\` |`,
-    `| Payment | ${r.amount_uusdc ? `${Number(r.amount_uusdc) / 1e6} USDC` : "n/a"} on ${r.chain ?? "n/a"}${r.tx_hash ? `, tx \`${r.tx_hash}\`` : ""} |`,
-    `| Verify at | ${evidence.node}/engine/v1/signal/${evidence.answer.signal_hash} |`,
-    "",
-    "> Network: Telegraph **testnet**. This is a hackathon prototype; treat the report as supporting evidence, not as an official airline record.",
-  ];
-  if (assessment.caveats?.length) {
-    lines.push("", "## Notes for the passenger (remove before sending)", "", ...assessment.caveats.map((c) => `- ${c}`));
-  }
-  return lines.join("\n") + "\n";
+    "| # | Evidence | Provider (rank) | Finding | Cost | Verify |",
+    "|---|---|---|---|---|---|"
+  );
+  purchases.forEach((p, i) => {
+    const r = p.result || {};
+    const finding = p.intent.startsWith("TRAVEL")
+      ? `${r.status ?? "?"}${r.delay_minutes ? `, ${r.delay_minutes} min` : ""}${r.reason ? `, "${r.reason}"` : ""}`
+      : `${r.condition ?? "?"}, ${r.precipitation_mm ?? "?"} mm`;
+    const verify = simulated ? "simulated" : `[signal](${verifyUrl(p.signal_hash)})`;
+    L.push(`| ${i + 1} | ${p.label} | ${p.provider}${p.rank ? ` (#${p.rank})` : ""} | ${finding} | $${(p.price || 0).toFixed(2)} | ${verify} |`);
+  });
+  L.push("", "Receipt hashes:", "", ...purchases.map((p, i) => `${i + 1}. \`${p.receipt?.receipt_hash ?? p.signal_hash}\``));
+  L.push("", `> Network: Telegraph ${simulated ? "(simulated)" : "**testnet**"}. Hackathon prototype: this is supporting evidence, not an official airline record.`);
+
+  const notes = [...(assessment.caveats || []), ...(c.notes || [])];
+  if (weather?.verdict === "severe") notes.push("Independent weather data shows severe conditions, so the airline's weather defence may hold. Claiming is still free.");
+  if (travel.length < 2) notes.push("Only one source could be checked. Evidence is weaker than usual.");
+  if (notes.length) L.push("", "## Notes for the passenger (remove before sending)", "", ...notes.map((n) => `- ${n}`));
+  return L.join("\n") + "\n";
 }

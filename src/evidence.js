@@ -1,0 +1,96 @@
+// Pure evidence logic: no network calls, so every rule here is unit-tested.
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+};
+
+export const WEATHER_EXCUSE = /weather|storm|snow|fog|wind|thunder|ice|icing|de-?icing|visibility|hurricane|typhoon|rain/i;
+
+/**
+ * Combine several providers' answers about one flight into a single verdict.
+ * @param {Array<{provider:string, result:object, field_status:object}>} answers
+ */
+export function consensus(answers) {
+  const valid = answers.filter((a) => a.field_status?.disrupted === "ok" && typeof a.result?.disrupted === "boolean");
+  if (valid.length === 0) {
+    return { verdict: null, strength: "none", sources: 0, agreeing: 0, explanation: "No provider returned a usable verdict." };
+  }
+
+  const yes = valid.filter((a) => a.result.disrupted);
+  const no = valid.filter((a) => !a.result.disrupted);
+  // Ties go to "not disrupted": we only claim when the evidence leans our way.
+  const majority = yes.length > no.length ? yes : no;
+  const disrupted = majority === yes;
+  const agreement = majority.length / valid.length;
+
+  const delays = majority.map((a) => Number(a.result.delay_minutes)).filter((n) => Number.isFinite(n) && n >= 0);
+  const delay = delays.length ? median(delays) : null;
+  const spread = delays.length > 1 ? Math.max(...delays) - Math.min(...delays) : 0;
+  const cancelled = majority.filter((a) => /cancel/i.test(a.result.status || "")).length > majority.length / 2;
+
+  const reasons = majority.map((a) => (a.result.reason || "").trim()).filter(Boolean);
+  const counts = reasons.reduce((m, r) => m.set(r.toLowerCase(), (m.get(r.toLowerCase()) || 0) + 1), new Map());
+  const reason = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+
+  let strength = "weak";
+  if (valid.length >= 3 && agreement >= 0.75 && spread <= 60) strength = "strong";
+  else if (valid.length >= 2 && agreement >= 0.66) strength = "moderate";
+
+  const notes = [];
+  if (spread > 60) notes.push(`Providers disagree on the delay by ${spread} min; using the median.`);
+  if (no.length && yes.length) notes.push(`${Math.min(yes.length, no.length)} of ${valid.length} sources dissented.`);
+  if (valid.length < answers.length) notes.push(`${answers.length - valid.length} answer(s) were unusable and ignored.`);
+
+  return {
+    verdict: { disrupted, status: cancelled ? "cancelled" : disrupted ? "delayed" : "on time", delay_minutes: delay ?? 0, reason },
+    strength,
+    sources: valid.length,
+    agreeing: majority.length,
+    agreement: Math.round(agreement * 100),
+    delay_spread_minutes: spread,
+    notes,
+    explanation: `${majority.length} of ${valid.length} independent providers agree: ${
+      cancelled ? "cancelled" : disrupted ? `delayed ${delay ?? "?"} min` : "not disrupted"
+    }.`,
+  };
+}
+
+const SEVERE = /storm|thunder|snow|blizzard|sleet|freezing|ice|hail|fog|hurricane|typhoon|gale|heavy/i;
+
+/** Was the weather at these airports bad enough to back an "extraordinary circumstances" excuse? */
+export function weatherVerdict(observations) {
+  const valid = observations.filter((o) => o.result && (o.result.condition || o.result.precipitation_mm != null));
+  if (!valid.length) return { verdict: "unknown", explanation: "No usable weather observation was returned." };
+  const severe = valid.filter((o) => SEVERE.test(o.result.condition || "") || Number(o.result.precipitation_mm) >= 20);
+  const lines = valid.map(
+    (o) => `${o.location}: ${o.result.condition ?? "n/a"}, ${o.result.precipitation_mm ?? "?"} mm precipitation`
+  );
+  if (severe.length) {
+    return { verdict: "severe", lines, explanation: "Independent weather data shows severe conditions, which supports the airline's excuse." };
+  }
+  return {
+    verdict: "calm",
+    lines,
+    explanation: "Independent weather data shows no severe conditions at the airports checked, which contradicts a weather excuse.",
+  };
+}
+
+/**
+ * Value-of-information budget: spend at most ~0.01% of what the claim is worth on proof,
+ * never less than enough for two sources, never more than the hard cap.
+ */
+export function evidenceBudget(claimValue, hardCapUsd) {
+  const raw = claimValue * 0.0001;
+  return Math.round(Math.min(hardCapUsd, Math.max(0.02, raw)) * 100) / 100;
+}
+
+/** Early stop: if the first source shows the flight was far from the 3-hour threshold, more proof is wasted money. */
+export function worthCorroborating(first) {
+  if (!first || first.field_status?.disrupted !== "ok") return true; // unusable answer: try another source
+  const r = first.result;
+  if (/cancel/i.test(r.status || "")) return true;
+  if (!r.disrupted) return true; // one "on time" answer could be wrong; worth a second opinion
+  return Number(r.delay_minutes ?? 0) >= 90;
+}
