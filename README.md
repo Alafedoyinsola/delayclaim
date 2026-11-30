@@ -2,7 +2,7 @@
 
 **An agent that builds an evidence-grade flight delay claim by buying proof from competing providers on [Telegraph](https://docs.telegraphprotocol.com/).**
 
-**▶ Live app: https://delayclaim.onrender.com** (free hosting: the first visit can take ~50 s to wake up)
+**▶ Live app: https://delayclaim.onrender.com** · **Demo video (2 min): https://youtu.be/sMfXG3zi3aA** (free hosting: the first visit can take ~50 s to wake up)
 
 Telegraph Hackathon Season II · Apps & Agents track · [Mission 15: Consumer Automation](https://hackathon.telegraphprotocol.com/missions/consumer-automation)
 
