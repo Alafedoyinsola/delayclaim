@@ -115,6 +115,23 @@ Or run `npm start` and switch the web app to **Live testnet**.
 | `--simulate`, `--scenario <name>` | No wallet, fake data, clearly labelled |
 | `--watch`, `--every <s>`, `--max-checks <n>`, `--threshold <min>` | Flight-watch mode: one $0.01 check per interval (default 600 s, max 24 checks), full investigation once the delay reaches the threshold (default 180 min) |
 
+### Configuration
+
+Copy `.env.example` to `.env` (or let `npm run wallet` create it). All variables are optional except the key for live runs.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `EVM_PRIVATE_KEY` | none | Testnet wallet key used to sign x402 payments. Without it, only Simulation and `--dry-run` work. **Never use a key that holds real funds.** |
+| `TELEGRAPH_NODE` | `https://devnode.telegraphprotocol.com` | Telegraph node to query |
+| `MAX_PAYMENT_UUSDC` | `50000` ($0.05) | Hard cap per single payment, in 6-decimal USDC units |
+| `DEMO_MAX_TOTAL_USD` | `1` | Web server only: total live spend allowed across all visitors |
+| `DEMO_RUNS_PER_IP_HOUR` | `5` | Web server only: live runs per visitor per hour |
+| `PORT` | `3000` | Web server port |
+
+### Deploy
+
+The repo includes a [Render Blueprint](render.yaml). In Render choose **New → Blueprint**, pick this repo, then set `EVM_PRIVATE_KEY` (testnet only) in the dashboard. Without it, the deployed site runs in Simulation mode only. The health check is `GET /api/config`.
+
 ## Costs and safety
 
 | | |
@@ -156,6 +173,10 @@ Or run `npm start` and switch the web app to **Live testnet**.
 | `src/simulate.js` | Offline provider with the same interface (for development and demos) |
 | `src/server.js` | Web server; streams agent events to the page with Server-Sent Events |
 | `public/index.html` | The web app |
+| `scripts/new-wallet.js` | Creates a throwaway testnet wallet and writes it to `.env` |
+| `test/` | Unit tests for compensation rules, evidence consensus and watch mode |
+| `docs/` | Hackathon submission, demo script and post drafts |
+| `video/`, `voiceover/` | Tooling used to render the demo video |
 
 ## Known limitations
 
