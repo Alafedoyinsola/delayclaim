@@ -1,7 +1,7 @@
 // Turns the agent's findings into a ready-to-send claim letter (Markdown) with an evidence appendix.
 import { verifyUrl } from "./telegraph.js";
 
-export function draftClaim({ trip, consensus: c, assessment, weather, purchases, simulated }) {
+export function draftClaim({ trip, consensus: c, assessment, weather, purchases, simulated, readiness }) {
   const v = c.verdict;
   const what = assessment.decision === "cancelled" ? "This flight was cancelled." : `This flight arrived ${v.delay_minutes} minutes late.`;
   const travel = purchases.filter((p) => p.intent.startsWith("TRAVEL"));
@@ -10,6 +10,10 @@ export function draftClaim({ trip, consensus: c, assessment, weather, purchases,
   const L = [];
   if (simulated) {
     L.push("> ⚠️ **SIMULATION.** This letter was produced from simulated data. Nothing was bought and it must not be sent.", "");
+  }
+  const realBlockers = (readiness?.blockers || []).filter((b) => !/simulated/i.test(b));
+  if (realBlockers.length) {
+    L.push(`> ⛔ **DRAFT, NOT READY TO SEND.** ${realBlockers.join(" ")} Get more evidence before sending (for example, re-check later with Watch mode).`, "");
   }
   L.push(
     `# Compensation claim: flight ${trip.flight} on ${trip.date}`,

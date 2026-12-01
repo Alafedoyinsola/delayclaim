@@ -102,6 +102,39 @@ export function weatherVerdict(observations) {
 }
 
 /**
+ * Is a drafted claim strong enough to send? Sending is an irreversible, outward action, so it needs
+ * corroborated evidence and real (not simulated) data. Returns blockers (must be fixed) and
+ * confirmations (facts only the passenger can confirm before authorizing).
+ */
+export function sendReadiness(c, assessment, simulated) {
+  const blockers = [];
+  const confirmations = [];
+  if (!assessment?.eligible) blockers.push("No eligible claim was found.");
+  if (!c?.verdict) blockers.push("Missing evidence: no provider could confirm this flight's status.");
+  else if (c.agreeing < 2) blockers.push(`Only ${c.agreeing} usable source agrees. At least 2 independent providers must agree before a claim is sent.`);
+  else if (c.strength === "weak") blockers.push("Evidence is weak: providers disagree too much to send this claim.");
+  if (simulated) blockers.push("This is simulated data. Simulated claims can never be sent.");
+  if (assessment?.decision === "cancelled") confirmations.push("I was told about the cancellation less than 14 days before departure, and was not offered a close re-route.");
+  confirmations.push("I was booked on this flight and checked in on time.");
+  return { ready: blockers.length === 0, blockers, confirmations };
+}
+
+/**
+ * Record the passenger's decision. Nothing is ever sent without an explicit "approve", and approval is
+ * refused while blockers remain or a confirmation is unticked.
+ * @param {object} readiness   from sendReadiness()
+ * @param {"approve"|"reject"} decision
+ * @param {string[]} confirmed  the confirmations the passenger ticked
+ */
+export function authorizeSend(readiness, decision, confirmed = [], at = new Date().toISOString()) {
+  if (decision !== "approve") return { status: "rejected", sent: false, at, reason: "The passenger did not authorize sending. Nothing was sent." };
+  if (!readiness.ready) return { status: "blocked", sent: false, at, reason: readiness.blockers.join(" ") };
+  const missing = readiness.confirmations.filter((x) => !confirmed.includes(x));
+  if (missing.length) return { status: "blocked", sent: false, at, reason: `Not confirmed: ${missing.join(" ")}` };
+  return { status: "approved", sent: false, at, reason: "Authorized by the passenger. DelayClaim hands the letter to the passenger's own email app; it never sends on their behalf." };
+}
+
+/**
  * Value-of-information budget: spend at most ~0.02% of what the claim is worth on proof,
  * never less than enough for two sources, never more than the hard cap.
  */

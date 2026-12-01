@@ -12,7 +12,7 @@
 
 import { AIRPORTS } from "./airports.js";
 import { assess } from "./compensation.js";
-import { consensus, classifyAnswer, weatherVerdict, evidenceBudget, worthCorroborating, WEATHER_EXCUSE } from "./evidence.js";
+import { consensus, classifyAnswer, weatherVerdict, evidenceBudget, worthCorroborating, sendReadiness, WEATHER_EXCUSE } from "./evidence.js";
 import { draftClaim } from "./claim.js";
 
 export const TRAVEL_INTENT = "TRAVEL_DISRUPTION_GENERAL";
@@ -156,7 +156,13 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
   const c = consensus(answers.map((a) => ({ provider: a.provider, result: a.result, field_status: a.field_status })));
   emit({ type: "consensus", ...c });
   if (!c.verdict) {
-    return { trip, simulated, spent, purchases, consensus: c, assessment: null, claim: null };
+    // Mission 15 test: missing evidence. Say so plainly and stop; never guess a verdict.
+    const spentNow = Math.round(spent * 100) / 100;
+    emit({ type: "decision", text: `Missing evidence: none of the ${purchases.length} answers could actually see this flight's status. No claim drafted. Spent $${spentNow.toFixed(2)}.` });
+    const readiness = sendReadiness(c, null, simulated);
+    emit({ type: "readiness", ...readiness });
+    emit({ type: "done", spent: spentNow, budget, purchases: purchases.length, simulated });
+    return { trip, simulated, budget, spent: spentNow, purchases, consensus: c, assessment: null, readiness, claim: null };
   }
 
   // ---- 5. What is the passenger owed? ----
@@ -181,12 +187,15 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
   }
 
   // ---- 7. Draft the claim ----
+  // ---- 8. Is it strong enough to send? (sending itself always needs the passenger's approval) ----
+  const readiness = sendReadiness(c, assessment, simulated);
   let claim = null;
   if (assessment.eligible) {
-    claim = draftClaim({ trip, consensus: c, assessment, weather, purchases, simulated });
+    claim = draftClaim({ trip, consensus: c, assessment, weather, purchases, simulated, readiness });
     emit({ type: "claim", markdown: claim, amount: assessment.amount_display });
   }
-  const result = { trip, simulated, budget, spent: Math.round(spent * 100) / 100, purchases, consensus: c, assessment, weather, claim };
+  emit({ type: "readiness", ...readiness });
+  const result = { trip, simulated, budget, spent: Math.round(spent * 100) / 100, purchases, consensus: c, assessment, weather, readiness, claim };
   emit({ type: "done", spent: result.spent, budget, purchases: purchases.length, simulated });
   return result;
 }

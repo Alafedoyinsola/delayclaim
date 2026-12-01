@@ -304,6 +304,19 @@ body.touring .nav { pointer-events: none; }
 
 /* Flight watch */
 .btn[hidden] { display: none; }
+/* Send authorization */
+.auth-back { position: fixed; inset: 0; background: rgba(10,16,32,.55); backdrop-filter: blur(4px); display: none; place-items: center; z-index: 200; padding: 20px; }
+.auth-back.show { display: grid; }
+.auth { width: min(560px, 100%); background: #fff; border-radius: 20px; box-shadow: var(--shadow-lg); padding: 28px; }
+.auth h3 { font-size: 21px; margin-bottom: 6px; }
+.auth p { color: var(--muted); font-size: 14.5px; }
+.auth .blk { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--red-50); border: 1px solid #fecaca; color: var(--red-700); font-size: 14px; }
+.auth .blk li { margin-top: 4px; }
+.auth label.cf { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14.5px; color: var(--ink-2); cursor: pointer; }
+.auth label.cf input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--brand-600); }
+.auth .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+.auth .fine { font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+.auth .btn:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.6); box-shadow: none; transform: none; }
 .btn .eye { width: 18px; height: 18px; }
 .btn.loading .eye { display: none; }
 .spinner.dark { border-color: rgba(11,18,32,.18); border-top-color: var(--brand-600); }
@@ -527,6 +540,8 @@ body.touring .nav { pointer-events: none; }
             <option value="weather-excuse">Airline blames weather</option>
             <option value="real-storm">Real storm, flight cancelled</option>
             <option value="on-time">Flight was on time</option>
+            <option value="missing-evidence">Missing evidence (no provider can see it)</option>
+            <option value="cancelled-weak">Cancelled, only one source</option>
           </select>
         </div>
         <div class="form-foot">
@@ -592,6 +607,7 @@ body.touring .nav { pointer-events: none; }
       <div class="letter-wrap" id="letterWrap">
         <div class="letter-bar">
           <h4>Your claim letter</h4>
+          <button class="btn btn-primary btn-sm" id="sendBtn" type="button">Send to airline…</button>
           <button class="btn btn-secondary btn-sm" id="copy" type="button"><svg><use href="#i-copy"/></svg><span>Copy</span></button>
           <button class="btn btn-dark btn-sm" id="download" type="button"><svg><use href="#i-download"/></svg>Download .md</button>
         </div>
@@ -705,6 +721,18 @@ body.touring .nav { pointer-events: none; }
   </div>
 </footer>
 
+<div class="auth-back" id="authBack" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth">
+    <h3 id="authTitle">Send this claim to the airline?</h3>
+    <p>Sending can't be undone, so DelayClaim needs your explicit approval. It never sends anything itself: approving opens the letter in your own email app.</p>
+    <div id="authBody"></div>
+    <div class="row">
+      <button class="btn btn-secondary" id="authReject" type="button">Don't send</button>
+      <button class="btn btn-primary" id="authApprove" type="button">Authorize &amp; open email</button>
+    </div>
+    <div class="fine" id="authFine"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"><i>✓</i><span id="toastText"></span></div>
 
 <script>
@@ -875,6 +903,7 @@ const handlers = {
       <p>${esc(e.explanation)}</p>${e.lines ? `<ul>${e.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}`;
   },
   claim: (e) => { lastClaim = e.markdown; $("letter").innerHTML = md(e.markdown); $("letterWrap").classList.add("show"); },
+  readiness: (e) => { readiness = e; if (!e.ready) step(`Not ready to send: ${e.blockers.join(" ")}`, "decision"); },
   done: (e) => step(`Done · ${e.purchases} purchases · $${e.spent.toFixed(2)} of $${e.budget.toFixed(2)} budget.`, "decision"),
   result: (e) => {
     const a = e.result.assessment;
@@ -945,7 +974,7 @@ function start(k) {
   if (!validate()) return;
   if (es) es.close();
   kind = k;
-  reset();
+  reset(); readiness = null;
   $("watchPanel").className = "watchp";
   $("preview").classList.add("hide");
   $("stepper").classList.add("show");
@@ -969,6 +998,38 @@ $("watchBtn").onclick = () => start("watch");
 let toastTimer;
 function toast(msg) { $("toastText").textContent = msg; $("toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2200); }
 $("copy").onclick = () => navigator.clipboard.writeText(lastClaim).then(() => toast("Claim letter copied to clipboard"), () => toast("Copy failed: use Download instead"));
+// ---- Send authorization (mirrors authorizeSend() in src/evidence.js) ----
+let readiness = null;
+function authorizeSend(r, decision, confirmed) {
+  const at = new Date().toISOString();
+  if (decision !== "approve") return { status: "rejected", at, reason: "You did not authorize sending. Nothing was sent." };
+  if (!r.ready) return { status: "blocked", at, reason: r.blockers.join(" ") };
+  const missing = r.confirmations.filter((x) => !confirmed.includes(x));
+  if (missing.length) return { status: "blocked", at, reason: "Please confirm every statement first." };
+  return { status: "approved", at, reason: "Authorized by you. Opening your email app." };
+}
+$("sendBtn").onclick = () => {
+  const r = readiness || { ready: false, blockers: ["Run a check first."], confirmations: [] };
+  $("authBody").innerHTML = (r.blockers.length ? `<ul class="blk">${r.blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : "")
+    + r.confirmations.map((c, i) => `<label class="cf"><input type="checkbox" data-c="${i}"> <span>${esc(c)}</span></label>`).join("");
+  $("authApprove").disabled = !r.ready;
+  $("authFine").textContent = r.ready ? "Your decision is recorded in the evidence log." : "Sending is blocked until the problems above are fixed.";
+  $("authBack").classList.add("show"); $("authReject").focus();
+};
+function closeAuth() { $("authBack").classList.remove("show"); $("sendBtn").focus(); }
+$("authReject").onclick = () => { const d = authorizeSend(readiness || {}, "reject", []); step(`Authorization rejected at ${d.at}. ${d.reason}`, "decision"); toast("Not sent. Your decision was recorded."); closeAuth(); };
+$("authApprove").onclick = () => {
+  const r = readiness; const confirmed = [...document.querySelectorAll("#authBody input:checked")].map((x) => r.confirmations[+x.dataset.c]);
+  const d = authorizeSend(r, "approve", confirmed);
+  if (d.status !== "approved") { $("authFine").textContent = d.reason; return; }
+  step(`Authorized by you at ${d.at}. Letter handed to your email app; DelayClaim sent nothing itself.`, "decision");
+  navigator.clipboard?.writeText(lastClaim).catch(() => {});
+  const body = lastClaim.length > 1800 ? lastClaim.slice(0, 1800) + "\n\n[Full letter with evidence appendix copied to your clipboard: paste it here.]" : lastClaim;
+  location.href = `mailto:?subject=${encodeURIComponent("Compensation claim: flight " + $("flight").value.toUpperCase() + " on " + $("date").value)}&body=${encodeURIComponent(body)}`;
+  closeAuth();
+};
+$("authBack").addEventListener("keydown", (e) => { if (e.key === "Escape") $("authReject").click(); });
+
 $("download").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lastClaim], { type: "text/markdown" }));
   a.download = `claim-${$("flight").value.toUpperCase()}-${$("date").value}.md`; a.click();

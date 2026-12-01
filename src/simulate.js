@@ -32,6 +32,26 @@ const SCENARIOS = {
     ],
     weather: { condition: "light cloud", precipitation_mm: 0.2, temp_max_c: 9, temp_min_c: 4 },
   },
+  // Mission 15 test: no provider can actually see the flight. Shapes copied from the first live run.
+  "missing-evidence": {
+    travel: [
+      { disrupted: false, status: "ok", delay_minutes: null, reason: "No live aircraft is transmitting the callsign right now; what happened on that day cannot be confirmed from it." },
+      { disrupted: null, status: "unverified", delay_minutes: null, reason: null },
+      { disrupted: false, status: "No disruption reported", delay_minutes: 0, reason: "Airline-side, air-traffic or strike delays would not show in these sources." },
+      { disrupted: null, status: "unverified", delay_minutes: null, reason: null },
+    ],
+    weather: { condition: "clear", precipitation_mm: 0 },
+  },
+  // Mission 15 test: one provider says cancelled, the rest can't see the flight.
+  "cancelled-weak": {
+    travel: [
+      { disrupted: true, status: "cancelled", delay_minutes: 0, reason: "crew shortage" },
+      { disrupted: false, status: "ok", delay_minutes: null, reason: "Status cannot be confirmed from live feeds." },
+      { disrupted: null, status: "unverified", delay_minutes: null, reason: null },
+      { disrupted: false, status: "No disruption reported", delay_minutes: 0, reason: "Airline-side delays would not show in these sources." },
+    ],
+    weather: { condition: "clear", precipitation_mm: 0 },
+  },
   "on-time": {
     travel: [
       { disrupted: false, status: "on time", delay_minutes: 5, reason: "" },
@@ -87,7 +107,8 @@ export function createSimulator(scenario = "weather-excuse") {
           intent,
           result,
           result_shape: "intent",
-          field_status: Object.fromEntries(Object.keys(result).map((k) => [k, "ok"])),
+          // A field set to null is reported "missing", the way real providers report fields they couldn't fill.
+          field_status: Object.fromEntries(Object.keys(result).map((k) => [k, result[k] === null ? "missing" : "ok"])),
           cost_usd: 0.01,
           signal_hash: hash,
         },
