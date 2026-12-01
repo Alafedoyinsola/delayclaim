@@ -58,6 +58,7 @@ Say clearly which parts are live testnet and which are simulation.
 
 - Nov 29: https://x.com/DeeExchang17812/status/2127175463256625380 (long post + 2:05 demo video)
 - Demo video on YouTube: https://youtu.be/sMfXG3zi3aA
+- Mission 15 GitHub thread: /claim accepted and /submit moved to review on Dec 1, https://github.com/telegraphprotocol/bounties/issues/203#issuecomment-7318238462
 - Anjoman app listing: submitted for review on Nov 30 (anjoman.ai/dashboard/apps/mine)
 
 ## 5. Showcase permission
