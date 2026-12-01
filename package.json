@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "wallet": "node scripts/new-wallet.js",
     "claim": "node src/cli.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "verify-receipts": "node scripts/verify-receipts.js"
   },
   "license": "MIT",
   "dependencies": {

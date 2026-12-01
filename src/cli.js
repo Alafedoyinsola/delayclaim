@@ -12,6 +12,8 @@ import * as telegraph from "./telegraph.js";
 import { createSimulator } from "./simulate.js";
 import { runClaim, validateTrip, TRAVEL_INTENT } from "./agent.js";
 import { watchFlight } from "./watch.js";
+import { rowsFromResult, appendToLedger } from "./ledger.js";
+import { privateKeyToAccount } from "viem/accounts";
 
 const { values: a } = parseArgs({
   options: {
@@ -84,6 +86,7 @@ function emit(e) {
       const note = e.vote === "inconclusive" ? " (provider can't see it; rotating)" : "";
       return console.log(`👁  check ${e.n} · ${t} · ${e.status ?? "?"} ${e.delay_minutes} min [${bar}] ${e.vote}${note} · spent $${e.watchSpent.toFixed(2)}`);
     }
+    case "readiness": return console.log(e.ready ? "📨 Ready to send once you authorize it." : `⛔ Not ready to send:\n   ${e.blockers.join("\n   ")}`);
     case "claim": return;
     case "done": return console.log(`${i} Done. ${e.purchases} purchases, $${e.spent.toFixed(2)} of $${e.budget.toFixed(2)} budget spent.`);
     default: return console.log(`${i} ${e.text}`);
@@ -103,6 +106,13 @@ try {
   await mkdir("claims", { recursive: true });
   const base = `claims/${trip.flight}-${trip.date}${provider.simulated ? "-SIMULATED" : ""}`;
   await writeFile(`${base}.json`, JSON.stringify(result, null, 2));
+  // Live receipts go into the public ledger so anyone can re-check them with `npm run verify-receipts`.
+  const rows = rowsFromResult(result);
+  if (rows.length) {
+    const wallet = process.env.EVM_PRIVATE_KEY ? privateKeyToAccount(process.env.EVM_PRIVATE_KEY).address : null;
+    const added = appendToLedger(rows, { wallet, node: telegraph.NODE });
+    console.log(`🧾 ${added} receipt(s) added to evidence/receipts.json (check them with npm run verify-receipts)`);
+  }
   if (result.claim) {
     await writeFile(`${base}.md`, result.claim);
     console.log(`\n✅ Claim for ${result.assessment.amount_display} drafted: ${base}.md\n`);

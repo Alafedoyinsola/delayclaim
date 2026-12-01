@@ -58,6 +58,26 @@ Verify any of them: `https://devnode.telegraphprotocol.com/engine/v1/signal/<sig
 
 **What we learned:** many testnet providers read *live* feeds (ADS-B, FAA status, METAR) and cannot see a past flight. A naive integration would have reported "3 sources agree: on time, strong evidence", which is false. DelayClaim now reports this run as *1 usable source, weak evidence*. Best results come from checking flights **on the day** they are disrupted.
 
+### Check our receipts yourself (no wallet or key)
+
+```bash
+npm install
+npm run verify-receipts
+```
+
+Every live purchase DelayClaim makes is recorded in [`evidence/receipts.json`](evidence/receipts.json). The script fetches each one from the Telegraph node (`GET /engine/v1/signal/{hash}`), **recomputes the keccak-256 hash of the returned record itself** using Telegraph's documented recipe, and checks that our wallet paid for it and the Intent matches. Current result: **10/10 receipts verified**, $0.10 of test USDC across three live runs (BA117 LHR→JFK twice, KL1001 AMS→LHR).
+
+## Mission 15 failure cases
+
+The Mission 15 brief asks entrants to demonstrate these cases. Each one is a simulation scenario you can run and an automated test (`test/mission15.test.js`):
+
+| Case from the brief | What DelayClaim does | Try it |
+|---|---|---|
+| Cancelled flight with missing evidence | If no provider can see the flight, it says **"Missing evidence"**, drafts nothing and reports what it spent. If only one source says "cancelled", it drafts the letter but marks it **"not ready to send"** | `--simulate --scenario missing-evidence` · `--scenario cancelled-weak` |
+| Rejected user authorization | **Send to airline** needs explicit approval plus confirmations only the passenger can give (booked and checked in; for cancellations, notice under 14 days). "Don't send" is recorded and nothing goes out | Web app → run a check → **Send to airline…** |
+| Never act irreversibly without consent | DelayClaim **never sends anything itself**. Approval opens the letter in the passenger's own email app. Simulated claims and claims with fewer than 2 agreeing sources can't be authorized at all | `test/mission15.test.js` |
+| Spending limits and failures | Budget cap, early stop, provider skipped for 6 h after it fails post-payment, a refused payment stops the run | `test/evidence.test.js` |
+
 ## Quick start
 
 Requirements: **Node.js 20+**.
@@ -66,7 +86,7 @@ Requirements: **Node.js 20+**.
 git clone https://github.com/Alafedoyinsola/delayclaim.git
 cd delayclaim
 npm install
-npm test                 # 29 tests: EU261/UK261 rules, consensus, budget, agent flow
+npm test                 # 39 tests: EU261/UK261 rules, consensus, budget, watch mode, Mission 15 failure cases, receipt hashing
 ```
 
 ### Try it without a wallet (simulation, clearly labelled)
@@ -76,7 +96,7 @@ npm start                # web app on http://localhost:3000 (Simulation mode is 
 npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-28 --simulate
 ```
 
-Scenarios: `--scenario weather-excuse` (default), `real-storm`, `on-time`, `delay-builds`.
+Scenarios: `--scenario weather-excuse` (default), `real-storm`, `on-time`, `delay-builds`, `missing-evidence`, `cancelled-weak`.
 
 Watch a flight (simulated): `npm run claim -- --flight BA117 --from LHR --to JFK --date 2026-11-29 --simulate --scenario delay-builds --watch --every 2`
 
@@ -173,6 +193,8 @@ The repo includes a [Render Blueprint](render.yaml). In Render choose **New → 
 | `src/simulate.js` | Offline provider with the same interface (for development and demos) |
 | `src/server.js` | Web server; streams agent events to the page with Server-Sent Events |
 | `public/index.html` | The web app |
+| `src/ledger.js` | Public receipts ledger and independent signal-hash verification |
+| `scripts/verify-receipts.js` | `npm run verify-receipts`: re-checks every recorded receipt against the node |
 | `scripts/new-wallet.js` | Creates a throwaway testnet wallet and writes it to `.env` |
 | `test/` | Unit tests for compensation rules, evidence consensus and watch mode |
 | `docs/` | Hackathon submission, demo script and post drafts |

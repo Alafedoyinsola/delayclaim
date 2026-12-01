@@ -1,0 +1,126 @@
+{
+  "wallet": "0x8d852189b649026aFab3665fA02BBe016e526519",
+  "node": "https://devnode.telegraphprotocol.com",
+  "receipts": [
+    {
+      "signal_hash": "0xd422621df6fe3bc8caabdae182bf8580d11bba2629bf1909bb63dc35e3c15b92",
+      "receipt_hash": "0xb01056ca11f794b0febc2557834108055270162f1b7cc3bd27f2f3a9ebcf929f",
+      "tx_hash": "0xfd052da95a59bddc2954b675ee7b906da522039ad5134e86f4062218adbf6870",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "ChainSight — Universal Intelligence & Data Oracle",
+      "price_usd": 0.01,
+      "vote": null,
+      "flight": "BA117 LHR-JFK 2026-11-28",
+      "kind": "First opinion",
+      "at": "2026-11-29T18:35:19.000Z"
+    },
+    {
+      "signal_hash": "0x973519c324c5253a128336763b41c9b957f1b08858bd919ee8d52c0d4c8c3adf",
+      "receipt_hash": "0x6990ab39d6c1fc100ea485231b08d897825689c0e04c8e4427c0d63a204ae9fb",
+      "tx_hash": "0xcd9a9866eda94dab0056ec0f84dc472346f27cb1c284924e938b32447e740964",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "VeriReceipt Deterministic Oracle",
+      "price_usd": 0.01,
+      "vote": null,
+      "flight": "BA117 LHR-JFK 2026-11-28",
+      "kind": "Corroboration",
+      "at": "2026-11-29T18:35:26.000Z"
+    },
+    {
+      "signal_hash": "0x4c0b6208b7b027fe952b026350f0794b33f6db1ec6d9539b98ef8b6d9c9cf5ab",
+      "receipt_hash": "0x1dc7fec0cf5d451673db3984c6c0523637c0adcd6422a23c8c0584ec6bdc90b0",
+      "tx_hash": "0x8b4428d8d9da30bee38524998ea907f44e75370f59d01cc11c020c66fad8b72d",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "TxLens",
+      "price_usd": 0.01,
+      "vote": null,
+      "flight": "BA117 LHR-JFK 2026-11-28",
+      "kind": "Corroboration",
+      "at": "2026-11-29T18:35:31.000Z"
+    },
+    {
+      "signal_hash": "0xb5345407156f07e5f84da94f0a6bdd2e6f305231b8f5d330ba08b0e734a587de",
+      "receipt_hash": "0x26dabc4571a73fbb1c428344c79f298e281c53916920bb0a774cb5f2ddc6f381",
+      "tx_hash": "0x9ee8e50e9309ad126be9df0e5dbe8d610a1ea88d24361d4819821dac1b50e838",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "PREFLIGHT Infrastructure Signals",
+      "price_usd": 0.01,
+      "vote": null,
+      "flight": "BA117 LHR-JFK 2026-11-28",
+      "kind": "Corroboration",
+      "at": "2026-11-29T18:35:45.000Z"
+    },
+    {
+      "signal_hash": "0x74740fd5befdae54f1d5365146b5d49918a3b63edc6eaac9f96d5a244626e9ca",
+      "receipt_hash": "0x7bf36c43fb83c2d1435e73da56f24bb50f85fb6695b9ec52fd3301f6bc15a5ba",
+      "tx_hash": null,
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "ChainSight — Universal Intelligence & Data Oracle",
+      "price_usd": 0.01,
+      "vote": "no",
+      "flight": null,
+      "kind": "Watch check 1",
+      "at": "2026-11-29T19:22:25.476Z"
+    },
+    {
+      "signal_hash": "0xb3e059bc68a86468ca6be3c09be1dcd9807911853367a6ab398137a6dc1b31e1",
+      "receipt_hash": "0xc874a7727ebfa32a0c6107c63ff3f8becc12077f64a2400615a8af152949e995",
+      "tx_hash": null,
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "ChainSight — Universal Intelligence & Data Oracle",
+      "price_usd": 0.01,
+      "vote": "no",
+      "flight": null,
+      "kind": "Watch check 2",
+      "at": "2026-11-29T19:22:38.053Z"
+    },
+    {
+      "signal_hash": "0x06566028231c43e4f92135a33b201aff3184203d0dbabf5ec5503175fdaed169",
+      "receipt_hash": "0x0a6962b401d7838e487b1041c6ca0e1896f6877fb55bb7472318e4728602ff8a",
+      "tx_hash": "0x20462aee0439e8dd25c67da2d4bb8ad6b07082eb7185e4b718811d088c8b2a99",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "TxLens",
+      "price_usd": 0.01,
+      "vote": "inconclusive",
+      "flight": "KL1001 AMS-LHR 2026-12-01",
+      "kind": "First opinion",
+      "at": "2026-12-01T16:31:18.000Z"
+    },
+    {
+      "signal_hash": "0x447431f4ddaf0753f22826c188c48d014fbca3d743c341e41d28b2ceb8701188",
+      "receipt_hash": "0x5ca2af3280a55efda5a91d0e3c7ce62e2fe86d7e61a23d6e9d92384f7e8f99a8",
+      "tx_hash": "0xfaaec535dafce5456e4c69af7ca0923a1fcc866b326c815d6896d604c742013a",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "FAA Operational Airport Events",
+      "price_usd": 0.01,
+      "vote": "unusable",
+      "flight": "KL1001 AMS-LHR 2026-12-01",
+      "kind": "Corroboration",
+      "at": "2026-12-01T16:31:25.000Z"
+    },
+    {
+      "signal_hash": "0xa75a0b7f8c81d3f7c92074cefb6e8d0315887ade988f3c4ea68a53c019ba02d2",
+      "receipt_hash": "0xb12cac3598b1848b4809ddec4edb00ae5ee6940adcbabc4d856c7a4d8292313f",
+      "tx_hash": "0x80c5d2979223a136653a6db89a9eddc46a2a60e012fb67d8c1bdb5f2db46cfa0",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "ChainSight — Universal Intelligence & Data Oracle",
+      "price_usd": 0.01,
+      "vote": "no",
+      "flight": "KL1001 AMS-LHR 2026-12-01",
+      "kind": "Corroboration",
+      "at": "2026-12-01T16:31:25.000Z"
+    },
+    {
+      "signal_hash": "0xed41a6474ab54da0a322c7fdf4e504a50c4de372cbe4da77f1dfad12b9cd4f52",
+      "receipt_hash": "0x498b42cf3cca590329216ef022a6b755b23b49874a4a7594efb5a0b75cb347a1",
+      "tx_hash": "0x4950fd582f52c45c55411f17cf708f2da8336ab588bbbbe30285e07bc92c3043",
+      "intent": "TRAVEL_DISRUPTION_GENERAL",
+      "provider": "VeriReceipt Deterministic Oracle",
+      "price_usd": 0.01,
+      "vote": "unusable",
+      "flight": "KL1001 AMS-LHR 2026-12-01",
+      "kind": "Corroboration",
+      "at": "2026-12-01T16:31:30.000Z"
+    }
+  ]
+}
