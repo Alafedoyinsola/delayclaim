@@ -9,10 +9,10 @@ Form: https://anjoman.ai/dashboard/submit (sign in first). On 2 Dec it still sho
 | Field | Answer |
 |---|---|
 | Team or project name | DelayClaim |
-| Contact | TODO: your email or X handle (@DeeExchang17812) |
+| Contact | (your email: typed into the form only, not stored in this public repo) |
 | GitHub username | Alafedoyinsola (has starred telegraphprotocol/bounties) |
-| What may Telegraph share publicly? | TODO: your choice. Suggested: Text, Images, Recordings, Tutorials |
-| Buyer introductions | TODO: your choice. Suggested: yes |
+| What may Telegraph share publicly? | All: Text, Images, Recordings, Tutorials, Anjoman experiences |
+| Buyer introductions | Yes |
 
 ---
 
