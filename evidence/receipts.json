@@ -9,7 +9,7 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": null,
+      "vote": "no",
       "flight": "BA117 LHR-JFK 2026-11-28",
       "kind": "First opinion",
       "at": "2026-11-29T18:35:19.000Z"
@@ -21,7 +21,7 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "VeriReceipt Deterministic Oracle",
       "price_usd": 0.01,
-      "vote": null,
+      "vote": "unusable",
       "flight": "BA117 LHR-JFK 2026-11-28",
       "kind": "Corroboration",
       "at": "2026-11-29T18:35:26.000Z"
@@ -33,7 +33,7 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "TxLens",
       "price_usd": 0.01,
-      "vote": null,
+      "vote": "inconclusive",
       "flight": "BA117 LHR-JFK 2026-11-28",
       "kind": "Corroboration",
       "at": "2026-11-29T18:35:31.000Z"
@@ -45,7 +45,7 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "PREFLIGHT Infrastructure Signals",
       "price_usd": 0.01,
-      "vote": null,
+      "vote": "inconclusive",
       "flight": "BA117 LHR-JFK 2026-11-28",
       "kind": "Corroboration",
       "at": "2026-11-29T18:35:45.000Z"

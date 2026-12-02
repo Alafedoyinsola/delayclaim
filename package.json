@@ -11,7 +11,8 @@
     "wallet": "node scripts/new-wallet.js",
     "claim": "node src/cli.js",
     "test": "node --test \"test/*.test.js\"",
-    "verify-receipts": "node scripts/verify-receipts.js"
+    "verify-receipts": "node scripts/verify-receipts.js",
+    "results": "node scripts/results.js"
   },
   "license": "MIT",
   "dependencies": {

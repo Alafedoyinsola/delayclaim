@@ -58,6 +58,8 @@ Verify any of them: `https://devnode.telegraphprotocol.com/engine/v1/signal/<sig
 
 **What we learned:** many testnet providers read *live* feeds (ADS-B, FAA status, METAR) and cannot see a past flight. A naive integration would have reported "3 sources agree: on time, strong evidence", which is false. DelayClaim now reports this run as *1 usable source, weak evidence*. Best results come from checking flights **on the day** they are disrupted.
 
+Full live results (runs, provider reliability, cost): [docs/RESULTS.md](docs/RESULTS.md), regenerated with `npm run results`.
+
 ### Check our receipts yourself (no wallet or key)
 
 ```bash
