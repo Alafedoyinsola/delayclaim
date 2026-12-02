@@ -9,10 +9,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": "BA117 LHR-JFK 2026-11-28",
       "kind": "First opinion",
-      "at": "2026-11-29T18:35:19.000Z"
+      "at": "2026-11-29T18:35:19.000Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0x973519c324c5253a128336763b41c9b957f1b08858bd919ee8d52c0d4c8c3adf",
@@ -57,10 +58,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": null,
       "kind": "Watch check 1",
-      "at": "2026-11-29T19:22:25.476Z"
+      "at": "2026-11-29T19:22:25.476Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0xb3e059bc68a86468ca6be3c09be1dcd9807911853367a6ab398137a6dc1b31e1",
@@ -69,10 +71,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": null,
       "kind": "Watch check 2",
-      "at": "2026-11-29T19:22:38.053Z"
+      "at": "2026-11-29T19:22:38.053Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0x06566028231c43e4f92135a33b201aff3184203d0dbabf5ec5503175fdaed169",
@@ -105,10 +108,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": "KL1001 AMS-LHR 2026-12-01",
       "kind": "Corroboration",
-      "at": "2026-12-01T16:31:25.000Z"
+      "at": "2026-12-01T16:31:25.000Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0xed41a6474ab54da0a322c7fdf4e504a50c4de372cbe4da77f1dfad12b9cd4f52",
@@ -141,10 +145,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": "BA117 LHR-JFK 2026-12-02",
       "kind": "Corroboration",
-      "at": "2026-12-02T08:03:42.000Z"
+      "at": "2026-12-02T08:03:42.000Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0xea59a5e6351f6b1c6259023f2afd236b014a956a8cc5dcbfd910a170cd69ca05",
@@ -201,10 +206,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": "LH400 FRA-JFK 2026-12-02",
       "kind": "Corroboration",
-      "at": "2026-12-02T08:04:54.000Z"
+      "at": "2026-12-02T08:04:54.000Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0x2c3f2d2ba3ed16af86e91634cf375660c2fafcd52c23b8041da3aa95d74ca9aa",
@@ -321,10 +327,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": "EI154 DUB-LHR 2026-12-02",
       "kind": "First opinion",
-      "at": "2026-12-02T08:06:57.000Z"
+      "at": "2026-12-02T08:06:57.000Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0x7b4968a9d1a48fd50aff955da17459b9d81fb5b25739bd4c6faca9eec52a7be2",
@@ -429,10 +436,11 @@
       "intent": "TRAVEL_DISRUPTION_GENERAL",
       "provider": "ChainSight — Universal Intelligence & Data Oracle",
       "price_usd": 0.01,
-      "vote": "no",
+      "vote": "inconclusive",
       "flight": "KL641 AMS-JFK 2026-12-02",
       "kind": "Corroboration",
-      "at": "2026-12-02T08:08:15.000Z"
+      "at": "2026-12-02T08:08:15.000Z",
+      "relabelled": "2026-12-02: route-level \"no reported issues\" answer with no delay figure; not a sighting of the flight"
     },
     {
       "signal_hash": "0x8a1f95134679dfb725803dc70e373146948ff57d959e9851e79915fa3b3ea62c",

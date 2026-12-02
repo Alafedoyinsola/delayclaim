@@ -38,7 +38,7 @@ if (a.help || !a.flight) {
 
   --name "<passenger>"  --airline "<name>"  --booking <ref>
   --km <distance>       if an airport is not in the built-in table
-  --eu-carrier          the airline is EU/UK based (needed for flights INTO the EU/UK)
+  --eu-carrier          the airline is EU/UK based (needed for flights INTO the EU/UK; the web form's "Airline is EU or UK based" box)
   --sources <n>         how many independent providers to ask (default 4)
   --dry-run             free: show the Telegraph price, pay nothing
   --simulate            no wallet: simulated data, clearly labelled

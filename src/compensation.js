@@ -51,7 +51,7 @@ export function assess(trip, facts) {
     return {
       eligible: false,
       decision: "not_covered",
-      explanation: `${trip.from}→${trip.to} is not covered: it does not depart the EU/UK, and arrivals only count on an EU/UK airline (pass --eu-carrier if it is one).`,
+      explanation: `${trip.from}→${trip.to} is not covered: it does not depart the EU/UK, and arrivals only count on an EU/UK airline. If the airline is EU or UK based, say so and try again.`,
       distance_km: km,
       caveats,
     };
@@ -62,7 +62,7 @@ export function assess(trip, facts) {
   const delay = Number(facts.delay_minutes ?? 0);
 
   if (!facts.disrupted && !cancelled) {
-    return { eligible: false, decision: "no_disruption", explanation: "The verified report says the flight was not disrupted.", regime, distance_km: km, caveats };
+    return { eligible: false, decision: "no_disruption", explanation: "The providers that could see this flight reported it was not disrupted.", regime, distance_km: km, caveats };
   }
   if (!cancelled && delay < 180) {
     return {

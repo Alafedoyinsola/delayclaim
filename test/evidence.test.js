@@ -45,9 +45,10 @@ test("consensus: real-world 'can't see it' answers abstain instead of voting", (
     ans(false, null, "ok", "No live aircraft is transmitting the callsign right now... what happened on that day cannot be confirmed from it."),
     ans(false, 0, "No disruption reported", "Airline-side, air-traffic or strike delays would not show in these sources."),
   ]);
-  assert.deepEqual(c.votes, ["no", "unusable", "inconclusive", "inconclusive"]);
-  assert.equal(c.sources, 1);
-  assert.equal(c.strength, "weak");
+  // The first answer ("No known ... issues reported", no delay figure) used to count as "no". It is not a sighting.
+  assert.deepEqual(c.votes, ["inconclusive", "unusable", "inconclusive", "inconclusive"]);
+  assert.equal(c.sources, 0);
+  assert.equal(c.verdict, null);
 });
 
 test("consensus: all inconclusive -> no verdict", () => {
@@ -127,4 +128,18 @@ test("agent (simulated): on-time flight drafts no claim", async () => {
   const { trip } = validateTrip({ flight: "BA117", from: "LHR", to: "CDG", date: "2026-11-28" });
   const r = await runClaim(trip, { provider: createSimulator("on-time") });
   assert.equal(r.claim, null);
+});
+
+// Reported by an independent tester (2 Dec 2026): ChainSight answered every flight "on time" from route-level news,
+// with no delay figure. That is "nothing reported", not a sighting, and must not count as a "not disrupted" vote.
+test("route-level 'no reported issues' answers are inconclusive, not 'not disrupted'", async () => {
+  const { classifyAnswer } = await import("../src/evidence.js");
+  const chainsight = { result: { disrupted: false, delay_minutes: null, status: "On time", reason: "No reported weather, air traffic, or operational issues affecting the London Heathrow → New York JFK route for BA117 today." }, field_status: { disrupted: "ok" } };
+  assert.equal(classifyAnswer(chainsight), "inconclusive");
+  // Even without the telltale wording, a "no" with no delay figure is not a measurement.
+  assert.equal(classifyAnswer(ans(false, null, "on time", "")), "inconclusive");
+  // A provider that measured the delay still counts.
+  assert.equal(classifyAnswer(ans(false, 5)), "no");
+  const c = consensus([chainsight, ans(false, null, "Unknown", "")]);
+  assert.equal(c.verdict, null);
 });

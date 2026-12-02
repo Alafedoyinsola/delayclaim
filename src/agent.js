@@ -171,6 +171,10 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
 
   // ---- 5. What is the passenger owed? ----
   const assessment = assess(trip, c.verdict);
+  if (assessment.decision === "no_disruption" && c.sources < 2) {
+    // One provider saying "fine" is not proof either way: report it as missing evidence, not as a verdict.
+    assessment.explanation = "Missing evidence: only one provider could see this flight. It reported no disruption, but one source can't settle it either way.";
+  }
   emit({ type: "assessment", ...assessment });
 
   // ---- 6. Test a weather excuse with independent weather data ----

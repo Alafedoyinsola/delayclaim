@@ -13,12 +13,20 @@ export const WEATHER_EXCUSE = /weather|storm|snow|fog|wind|thunder|ice|icing|de-
 // evidence of absence. Such answers abstain instead of voting.
 const LIMITATION = /cannot be confirmed|can't be confirmed|could not be confirmed|would not show|no free public feed|not covered by|outside the .*feed|not airborne right now|not in the air at this moment|unable to (verify|confirm)|no data (is )?available|not reported here/i;
 
+// "Nothing was reported" is not the same as "we saw it land on time". Testnet providers often answer from
+// route-level news ("no reported issues affecting the LHR → JFK route today") without seeing the flight.
+const ABSENCE = /\bno (known|reported)\b|operating normally/i;
+
 /** "yes" | "no" | "inconclusive" | "unusable" for one provider's answer. */
 export function classifyAnswer(a) {
   if (a.field_status?.disrupted !== "ok" || typeof a.result?.disrupted !== "boolean") return "unusable";
   if (a.result.disrupted) return "yes";
   const text = `${a.result.status ?? ""} ${a.result.reason ?? ""}`;
-  return LIMITATION.test(text) ? "inconclusive" : "no";
+  if (LIMITATION.test(text) || ABSENCE.test(text)) return "inconclusive";
+  // A "not disrupted" vote only counts if the provider actually measured the delay.
+  const delay = a.result.delay_minutes;
+  if (delay === null || delay === undefined || delay === "" || !Number.isFinite(Number(delay))) return "inconclusive";
+  return "no";
 }
 
 /**
