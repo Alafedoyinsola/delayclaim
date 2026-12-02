@@ -60,6 +60,7 @@ Say clearly which parts are live testnet and which are simulation.
 - Dec 2: https://x.com/DeeExchang17812/status/2128034781891793227 (results so far, two-source rule, verify-receipts invitation)
 - Demo video on YouTube: https://youtu.be/sMfXG3zi3aA
 - Mission 15 GitHub thread: /claim accepted and /submit moved to review on Dec 1, https://github.com/telegraphprotocol/bounties/issues/203#issuecomment-7318238462
+- Mission 15 /progress recorded on Dec 2 (results run + use case #44): https://github.com/telegraphprotocol/bounties/issues/203#issuecomment-7339226994
 - Anjoman app listing: submitted for review on Nov 30 (anjoman.ai/dashboard/apps/mine)
 
 ## 5. Showcase permission
