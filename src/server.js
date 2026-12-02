@@ -15,6 +15,8 @@ import { createSimulator } from "./simulate.js";
 import { runClaim, validateTrip } from "./agent.js";
 import { watchFlight } from "./watch.js";
 import { AIRPORTS } from "./airports.js";
+import { CASES, caseById } from "./sla/cases.js";
+import { runSlaClaim } from "./sla/agent.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_TOTAL = Number(process.env.DEMO_MAX_TOTAL_USD || 1);
@@ -22,6 +24,7 @@ const RUNS_PER_HOUR = Number(process.env.DEMO_RUNS_PER_IP_HOUR || 5);
 const HAS_WALLET = Boolean(process.env.EVM_PRIVATE_KEY);
 const page = fileURLToPath(new URL("../public/index.html", import.meta.url));
 const tourScript = fileURLToPath(new URL("../public/tour.js", import.meta.url));
+const slaPage = fileURLToPath(new URL("../public/sla.html", import.meta.url));
 
 let totalSpent = 0;
 const runsByIp = new Map(); // ip -> [timestamps]
@@ -33,6 +36,29 @@ function allowRealRun(ip) {
   recent.push(Date.now());
   runsByIp.set(ip, recent);
   return true;
+}
+
+// ---- Use case #44: service-credit assurance ----
+async function handleSla(req, res, url) {
+  const q = Object.fromEntries(url.searchParams);
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
+  const send = (e) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+  const kase = caseById(q.case);
+  if (!kase) { send({ type: "error", text: "Unknown scenario." }); return res.end(); }
+  const live = q.mode === "live";
+  if (live) {
+    const ip = req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress;
+    const why = !HAS_WALLET ? "This server has no wallet configured." : totalSpent >= MAX_TOTAL ? `Demo spend cap of $${MAX_TOTAL.toFixed(2)} reached.` : !allowRealRun(ip) ? `Limit of ${RUNS_PER_HOUR} live runs per hour reached.` : null;
+    if (why) { send({ type: "error", text: `${why} Use simulated providers, or run it yourself from the GitHub repo.` }); return res.end(); }
+  }
+  const abort = new AbortController();
+  res.on("close", () => abort.abort());
+  try {
+    const result = await runSlaClaim(kase, { provider: live ? telegraph : createSimulator(), privateKey: process.env.EVM_PRIVATE_KEY, emit: (e) => !abort.signal.aborted && send(e) });
+    if (live) totalSpent += result.spent;
+    send({ type: "result", result });
+  } catch (e) { send({ type: "error", text: e.message }); }
+  res.end();
 }
 
 async function handleClaim(req, res, url, watch = false) {
@@ -99,6 +125,15 @@ createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(await readFile(page));
     }
+    if ((url.pathname === "/sla" || url.pathname === "/networks") && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(await readFile(slaPage));
+    }
+    if (url.pathname === "/api/sla/cases") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ live: HAS_WALLET, node: telegraph.NODE, cases: CASES }));
+    }
+    if (url.pathname === "/api/sla" && req.method === "GET") return handleSla(req, res, url);
     if (url.pathname === "/tour.js" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
       return res.end(await readFile(tourScript));

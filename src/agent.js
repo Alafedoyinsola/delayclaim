@@ -23,6 +23,10 @@ export const WEATHER_INTENT = "WEATHER_FORECAST_VERIFY_GENERAL";
 const FAILURE_COOLDOWN_MS = 6 * 3600_000;
 const failedProviders = new Map(); // `${intent}:${minerId}` -> skip until (ms)
 
+/** Persist the cooldown list between runs (the CLI loads and saves it in evidence/cooldowns.json). */
+export function loadCooldowns(entries = {}) { for (const [k, until] of Object.entries(entries)) if (until > Date.now()) failedProviders.set(k, until); }
+export function exportCooldowns() { return Object.fromEntries([...failedProviders].filter(([, until]) => until > Date.now())); }
+
 export function validateTrip(input) {
   const errors = [];
   const trip = {
@@ -121,7 +125,7 @@ export async function runClaim(trip, { provider, privateKey, emit = () => {}, ma
       // On Base Sepolia a settled-but-failed request is not auto-refunded; keep the reservation (honest accounting).
       // Remember the failure so this provider is skipped for a while instead of charging us again.
       if (!simulated && miner?.id) failedProviders.set(coolKey, Date.now() + FAILURE_COOLDOWN_MS);
-      emit({ type: "failed", id, intent, provider: miner?.name, text: e.message.slice(0, 200) });
+      emit({ type: "failed", id, intent, provider: miner?.name, miner_id: miner?.id, price: q.price_usd, paid: true, simulated, text: e.message.slice(0, 200) });
       return null;
     }
   }

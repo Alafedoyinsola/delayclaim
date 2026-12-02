@@ -67,7 +67,27 @@ npm install
 npm run verify-receipts
 ```
 
-Every live purchase DelayClaim makes is recorded in [`evidence/receipts.json`](evidence/receipts.json). The script fetches each one from the Telegraph node (`GET /engine/v1/signal/{hash}`), **recomputes the keccak-256 hash of the returned record itself** using Telegraph's documented recipe, and checks that our wallet paid for it and the Intent matches. Current result: **10/10 receipts verified**, $0.10 of test USDC across three live runs (BA117 LHR→JFK twice, KL1001 AMS→LHR).
+Every live purchase DelayClaim makes is recorded in [`evidence/receipts.json`](evidence/receipts.json). The script fetches each one from the Telegraph node (`GET /engine/v1/signal/{hash}`), **recomputes the keccak-256 hash of the returned record itself** using Telegraph's documented recipe, and checks that our wallet paid for it and the Intent matches. Current result: **44/44 receipts verified** across 11 live flight runs and 2 live #44 runs. Full numbers, including **$0.40 paid to providers that failed after payment**, are in [docs/RESULTS.md](docs/RESULTS.md).
+
+## Second use case: #44 Network Service Assurance & Contract Intelligence (Statseeker)
+
+The same engine, pointed at network contracts instead of airlines. **Live page: https://delayclaim.onrender.com/sla**
+
+You give it a Statseeker-style monitoring export, the SLA (target, credit tiers, maintenance notice, claim window) and the period. DelayClaim:
+
+1. **Applies the contract's own rules, deterministically** ([`src/sla/rules.js`](src/sla/rules.js)): adds up outages, excuses only maintenance announced with enough notice, refuses to judge if monitoring has too many gaps, checks the claim window, and picks the credit tier.
+2. **Buys independent evidence on Telegraph** when money may be recoverable: an independent reading of the contract (`CONTRACT_OBLIGATION_AUDIT_GENERAL`) checked against the terms it applied, and `SLA_COMPLIANCE_GENERAL` from several ranked providers. Spend is capped at ~0.02% of the credit at stake. Invalid claims cost nothing.
+3. **Decides valid / invalid / insufficient**, and only marks a claim ready to send when an independent provider confirms the breach and the telemetry is real. Then it drafts the credit request with every receipt.
+
+| Scenario (`npm run sla -- --case <id>`) | Expected and tested outcome |
+|---|---|
+| `valid-unannounced-outage` | **Valid**: 99.41% vs 99.9%, USD 1,200 credit (25% tier); a 40-min outage inside announced maintenance is excused |
+| `invalid-announced-maintenance` | **Invalid**: a 3.5 h outage inside maintenance announced 72 h ahead; 99.954% after exclusions; nothing bought |
+| `late-notice-maintenance` | **Valid**: maintenance announced only 6 h ahead (contract needs 48 h) doesn't excuse the outage; USD 480 |
+| `insufficient-monitoring-gap` | **Insufficient**: monitoring missing for 1.25% of the month (limit 1%), so uptime can't be established |
+| `expired-claim-window` | **Invalid**: a real breach, but filed after the 30-day claim window |
+
+**What's real and what's simulated:** the monitoring exports, provider and circuits are simulated (fictional, in the shape of Statseeker REST API v2.1 event records), because real customer telemetry isn't available. The Telegraph purchases are real: on live runs a provider read the contract and agreed with all three terms we applied, while the SLA providers couldn't see the fictional circuit, so DelayClaim correctly refused to mark the credit ready to send. Tests: [`test/sla.test.js`](test/sla.test.js).
 
 ## Mission 15 failure cases
 
@@ -88,7 +108,7 @@ Requirements: **Node.js 20+**.
 git clone https://github.com/Alafedoyinsola/delayclaim.git
 cd delayclaim
 npm install
-npm test                 # 39 tests: EU261/UK261 rules, consensus, budget, watch mode, Mission 15 failure cases, receipt hashing
+npm test                 # 50 tests: EU261/UK261 rules, consensus, budget, watch mode, Mission 15 failure cases, receipt hashing, use case #44
 ```
 
 ### Try it without a wallet (simulation, clearly labelled)

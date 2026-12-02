@@ -7,13 +7,14 @@ Paying wallet: `0x8d852189b649026aFab3665fA02BBe016e526519` (Base Sepolia, test 
 
 | Measure | Value |
 |---|---|
-| Live runs | 3 |
-| Paid answers | 10 (10 flight-status, 0 other) |
-| Total spend | $0.10 test USDC |
-| Average cost per run | $0.033 |
-| Flight-status answers that could actually see the flight | 4 of 10 (40%) |
-| Answers that admitted they couldn't see it (inconclusive) | 3 (30%) |
-| Answers with no usable verdict (unusable) | 3 (30%) |
+| Live runs (flights) | 11 |
+| Paid answers | 44 (37 flight-status, 7 other) |
+| Spend on answers received (receipts) | $0.44 test USDC |
+| Average cost per flight run (answers received) | $0.034 |
+| Wallet spend measured on-chain | $0.84, of which **$0.40 paid for requests that providers failed after payment** (not refunded on Base Sepolia) |
+| Flight-status answers that could actually see the flight | 8 of 37 (22%) |
+| Answers that admitted they couldn't see it (inconclusive) | 11 (30%) |
+| Answers with no usable verdict (unusable) | 18 (49%) |
 | Runs where a claim was ready to send (2+ sources agree it was disrupted) | 0 |
 | Cost per completed claim | no claimable disruption found yet (see below) |
 
@@ -24,21 +25,43 @@ Paying wallet: `0x8d852189b649026aFab3665fA02BBe016e526519` (Base Sepolia, test 
 | BA117 LHR-JFK 2026-11-28 | 4 | 0 | 1 | 2 | 1 | $0.04 | Not disrupted, weak evidence (1 usable source) |
 | unknown (watch, 2 checks) | 2 | 0 | 2 | 0 | 0 | $0.02 | Not disrupted (2+ sources agree) |
 | KL1001 AMS-LHR 2026-12-01 | 4 | 0 | 1 | 1 | 2 | $0.04 | Not disrupted, weak evidence (1 usable source) |
+| BA117 LHR-JFK 2026-12-02 | 4 | 0 | 1 | 2 | 1 | $0.04 | Not disrupted, weak evidence (1 usable source) |
+| LH400 FRA-JFK 2026-12-02 | 4 | 0 | 1 | 1 | 2 | $0.04 | Not disrupted, weak evidence (1 usable source) |
+| AF006 CDG-JFK 2026-12-02 | 4 | 0 | 0 | 1 | 3 | $0.04 | Missing evidence: no provider could see it |
+| BA303 LHR-CDG 2026-12-02 | 3 | 0 | 0 | 1 | 2 | $0.03 | Missing evidence: no provider could see it |
+| IB3166 MAD-LHR 2026-12-02 | 1 | 0 | 0 | 0 | 1 | $0.01 | Missing evidence: no provider could see it |
+| EI154 DUB-LHR 2026-12-02 | 3 | 0 | 1 | 1 | 1 | $0.03 | Not disrupted, weak evidence (1 usable source) |
+| LH2470 MUC-LHR 2026-12-02 | 4 | 0 | 0 | 1 | 3 | $0.04 | Missing evidence: no provider could see it |
+| KL641 AMS-JFK 2026-12-02 | 4 | 0 | 1 | 1 | 2 | $0.04 | Not disrupted, weak evidence (1 usable source) |
+
+## Use case #44: service-credit checks (Statseeker)
+
+Monitoring data and circuits are simulated (fictional provider); the Telegraph purchases are real.
+
+| Run | Contract readings | SLA checks: confirm / contradict / inconclusive / unusable | Cost |
+|---|---|---|---|
+| SLA case valid-unannounced-outage | 0 | 0 / 0 / 1 / 2 | $0.03 |
+| SLA case late-notice-maintenance | 1 | 0 / 0 / 1 / 2 | $0.04 |
+
+No independent provider could see the fictional circuit, so DelayClaim never marked these credits ready to send. The rules engine's decisions (valid, invalid, insufficient) are covered by automated tests on five scenarios.
 
 ## Providers (TRAVEL_DISRUPTION_GENERAL)
 
 | Provider | Answers bought | Usable verdict | Inconclusive | Unusable |
 |---|---|---|---|---|
-| ChainSight — Universal Intelligence & Data Oracle | 4 | 4 (100%) | 0 | 0 |
-| VeriReceipt Deterministic Oracle | 2 | 0 (0%) | 0 | 2 |
-| TxLens | 2 | 0 (0%) | 2 | 0 |
-| PREFLIGHT Infrastructure Signals | 1 | 0 (0%) | 1 | 0 |
-| FAA Operational Airport Events | 1 | 0 (0%) | 0 | 1 |
+| ChainSight — Universal Intelligence & Data Oracle | 8 | 8 (100%) | 0 | 0 |
+| VeriReceipt Deterministic Oracle | 8 | 0 (0%) | 0 | 8 |
+| TxLens | 7 | 0 (0%) | 7 | 0 |
+| TravelWire Travel Disruption | 5 | 0 (0%) | 0 | 5 |
+| PREFLIGHT Infrastructure Signals | 4 | 0 (0%) | 4 | 0 |
+| FAA Operational Airport Events | 3 | 0 (0%) | 0 | 3 |
+| FAA Travel Status with Typed Mapping | 2 | 0 (0%) | 0 | 2 |
 
 ## What this shows
 
 - **Most testnet flight-status providers can't see a flight's real status.** Many read live feeds (ADS-B, FAA airport status) and say so in their answer. DelayClaim counts those as inconclusive instead of "on time"; a naive integration would report strong evidence of an on-time flight.
 - **DelayClaim's spending stayed inside its caps** on every run, and providers that were offline were skipped before payment.
+- **Nearly half the wallet spend went on providers that failed after payment** (HTTP 500 with upstream errors such as "Must specify station IDs" or "Access Denied"). Base Sepolia x402 payments aren't refunded when that happens. DelayClaim now keeps a 6-hour skip list across runs (`evidence/cooldowns.json`) and logs every paid failure (`evidence/failed-requests.json`), so it stops paying the same broken providers.
 - **No run produced a claim ready to send**, because no flight checked had two providers agreeing it was disrupted. That's the correct behaviour with this evidence: the rule is two agreeing independent sources before anything can be sent.
 - **The bottleneck is provider coverage, not the agent.** As soon as two ranked providers can see real airline data, the same runs would produce sendable, receipted claims.
 

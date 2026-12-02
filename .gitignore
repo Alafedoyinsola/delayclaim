@@ -6,3 +6,4 @@ voiceover/*.wav
 video/node_modules/
 video/*.mp4
 video/*.wav
+evidence/cooldowns.json

@@ -4,14 +4,25 @@
 // regenerate it and check each row with `npm run verify-receipts`.
 import { writeFileSync } from "node:fs";
 import { readLedger } from "../src/ledger.js";
+import { createPublicClient, http, erc20Abi } from "viem";
+import { baseSepolia } from "viem/chains";
 
-const { receipts, wallet } = readLedger();
+const { receipts, wallet, funded_usdc } = readLedger();
+// What the wallet actually spent, read from Base Sepolia (public RPC, no key). It includes requests that providers
+// failed after payment: Base Sepolia x402 payments for failed requests are not refunded.
+let walletSpent = null;
+try {
+  const client = createPublicClient({ chain: baseSepolia, transport: http("https://sepolia.base.org") });
+  const bal = await client.readContract({ address: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", abi: erc20Abi, functionName: "balanceOf", args: [wallet] });
+  if (funded_usdc) walletSpent = funded_usdc - Number(bal) / 1e6;
+} catch { /* offline: the line is omitted */ }
 const travel = receipts.filter((r) => r.intent.startsWith("TRAVEL_DISRUPTION"));
 const label = { yes: "disrupted", no: "not disrupted", inconclusive: "inconclusive", unusable: "unusable" };
 
 // ---- per run (flight + date) ----
 const runs = new Map();
-for (const r of receipts) {
+const isSla = (r) => /^(SLA_COMPLIANCE|CONTRACT_OBLIGATION)/.test(r.intent);
+for (const r of receipts.filter((r) => !isSla(r))) {
   const key = r.flight || "unknown";
   if (!runs.has(key)) runs.set(key, { flight: key, answers: 0, cost: 0, votes: { yes: 0, no: 0, inconclusive: 0, unusable: 0 }, watch: 0 });
   const x = runs.get(key);
@@ -45,10 +56,11 @@ L.push("# DelayClaim: live results on Telegraph testnet", "",
   `Paying wallet: \`${wallet}\` (Base Sepolia, test USDC).`, "",
   "## Summary", "",
   "| Measure | Value |", "|---|---|",
-  `| Live runs | ${runList.length} |`,
+  `| Live runs (flights) | ${runList.length} |`,
   `| Paid answers | ${receipts.length} (${travel.length} flight-status, ${receipts.length - travel.length} other) |`,
-  `| Total spend | $${totalCost.toFixed(2)} test USDC |`,
-  `| Average cost per run | $${(totalCost / Math.max(1, runList.length)).toFixed(3)} |`,
+  `| Spend on answers received (receipts) | $${totalCost.toFixed(2)} test USDC |`,
+  `| Average cost per flight run (answers received) | $${(runList.reduce((t, x) => t + x.cost, 0) / Math.max(1, runList.length)).toFixed(3)} |`,
+  ...(walletSpent !== null ? [`| Wallet spend measured on-chain | $${walletSpent.toFixed(2)}, of which **$${(walletSpent - totalCost).toFixed(2)} paid for requests that providers failed after payment** (not refunded on Base Sepolia) |`] : []),
   `| Flight-status answers that could actually see the flight | ${usable} of ${travel.length} (${pct(usable, travel.length)}) |`,
   `| Answers that admitted they couldn't see it (inconclusive) | ${allVotes.inconclusive || 0} (${pct(allVotes.inconclusive || 0, travel.length)}) |`,
   `| Answers with no usable verdict (unusable) | ${allVotes.unusable || 0} (${pct(allVotes.unusable || 0, travel.length)}) |`,
@@ -60,6 +72,20 @@ L.push("# DelayClaim: live results on Telegraph testnet", "",
 for (const x of runList) {
   L.push(`| ${x.flight}${x.watch ? ` (watch, ${x.watch} checks)` : ""} | ${x.answers} | ${x.votes.yes} | ${x.votes.no} | ${x.votes.inconclusive} | ${x.votes.unusable} | $${x.cost.toFixed(2)} | ${verdict(x.votes)} |`);
 }
+// ---- use case #44 runs ----
+const sla = receipts.filter(isSla);
+if (sla.length) {
+  const byRun = new Map();
+  for (const r of sla) { const k = r.flight || "SLA"; if (!byRun.has(k)) byRun.set(k, []); byRun.get(k).push(r); }
+  L.push("", "## Use case #44: service-credit checks (Statseeker)", "",
+    "Monitoring data and circuits are simulated (fictional provider); the Telegraph purchases are real.", "",
+    "| Run | Contract readings | SLA checks: confirm / contradict / inconclusive / unusable | Cost |", "|---|---|---|---|");
+  for (const [k, rs] of byRun) {
+    const c = rs.filter((r) => r.intent.startsWith("CONTRACT")).length, v = (x) => rs.filter((r) => r.vote === x).length;
+    L.push("| " + k + " | " + c + " | " + [v("confirms"), v("contradicts"), v("inconclusive"), v("unusable")].join(" / ") + " | $" + rs.reduce((t, r) => t + (r.price_usd || 0), 0).toFixed(2) + " |");
+  }
+  L.push("", "No independent provider could see the fictional circuit, so DelayClaim never marked these credits ready to send. The rules engine's decisions (valid, invalid, insufficient) are covered by automated tests on five scenarios.");
+}
 L.push("", "## Providers (TRAVEL_DISRUPTION_GENERAL)", "",
   "| Provider | Answers bought | Usable verdict | Inconclusive | Unusable |", "|---|---|---|---|---|");
 for (const p of [...prov.values()].sort((a, b) => b.n - a.n)) {
@@ -68,6 +94,7 @@ for (const p of [...prov.values()].sort((a, b) => b.n - a.n)) {
 L.push("", "## What this shows", "",
   "- **Most testnet flight-status providers can't see a flight's real status.** Many read live feeds (ADS-B, FAA airport status) and say so in their answer. DelayClaim counts those as inconclusive instead of \"on time\"; a naive integration would report strong evidence of an on-time flight.",
   "- **DelayClaim's spending stayed inside its caps** on every run, and providers that were offline were skipped before payment.",
+  "- **Nearly half the wallet spend went on providers that failed after payment** (HTTP 500 with upstream errors such as \"Must specify station IDs\" or \"Access Denied\"). Base Sepolia x402 payments aren't refunded when that happens. DelayClaim now keeps a 6-hour skip list across runs (`evidence/cooldowns.json`) and logs every paid failure (`evidence/failed-requests.json`), so it stops paying the same broken providers.",
   "- **No run produced a claim ready to send**, because no flight checked had two providers agreeing it was disrupted. That's the correct behaviour with this evidence: the rule is two agreeing independent sources before anything can be sent.",
   "- **The bottleneck is provider coverage, not the agent.** As soon as two ranked providers can see real airline data, the same runs would produce sendable, receipted claims.",
   "", `Labels: ${Object.entries(label).map(([k, v]) => `\`${k}\` = ${v}`).join(", ")}.`);

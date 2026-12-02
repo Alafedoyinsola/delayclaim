@@ -8,7 +8,7 @@ export const LEDGER = "evidence/receipts.json";
 /** Rows for the ledger from one agent or watch result. Simulated runs are never recorded. */
 export function rowsFromResult(result) {
   if (!result || result.simulated) return [];
-  const flight = result.trip ? `${result.trip.flight} ${result.trip.from}-${result.trip.to} ${result.trip.date}` : null;
+  const flight = result.trip ? `${result.trip.flight} ${result.trip.from}-${result.trip.to} ${result.trip.date}` : result.label ?? null;
   const rows = [];
   for (const p of result.purchases || []) {
     if (!p.signal_hash || p.simulated) continue;

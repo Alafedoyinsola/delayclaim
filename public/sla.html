@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DelayClaim for networks · Service credit assurance (#44)</title>
+<meta name="description" content="Use case #44: checks whether a network provider met its SLA, applies the contract's maintenance and claim rules, buys independent evidence on Telegraph, and drafts the service-credit request.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Cpath d='M9 17l5 5 9-12' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root { --bg-soft:#f6f7f9; --dark:#0a1020; --ink:#0b1220; --ink-2:#344054; --muted:#667085; --line:#e4e7ec; --brand:#10b981; --brand-600:#059669; --brand-700:#047857; --brand-50:#ecfdf5; --brand-100:#d1fae5;
+  --amber-50:#fffbeb; --amber-700:#b45309; --red-50:#fef2f2; --red-700:#b91c1c; --blue-50:#eff6ff; --blue-700:#1d4ed8;
+  --shadow-sm:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08); --shadow-lg:0 32px 64px -24px rgba(16,24,40,.28);
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; }
+* { box-sizing: border-box; } body { margin: 0; font: 16px/1.6 var(--font); color: var(--ink); background: var(--bg-soft); -webkit-font-smoothing: antialiased; }
+a { color: inherit; } h1,h2,h3,h4 { margin: 0; letter-spacing: -.02em; line-height: 1.15; } p { margin: 0; }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.nav { background: var(--dark); color: #fff; } .nav .container { display: flex; align-items: center; height: 64px; gap: 20px; }
+.logo { display: flex; gap: 10px; align-items: center; font-weight: 700; text-decoration: none; } .logo i { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg,#34d399,#059669); display: grid; place-items: center; font-style: normal; font-size: 15px; }
+.nav a.back { margin-left: auto; color: #aab4c5; font-size: 14px; text-decoration: none; } .nav a.back:hover { color: #fff; }
+.hero { background: radial-gradient(900px 400px at 80% -20%, rgba(16,185,129,.25), transparent 60%), var(--dark); color: #fff; padding: 56px 0 110px; }
+.tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: #cbd5e1; }
+.hero h1 { font-size: clamp(32px, 4.4vw, 50px); margin: 16px 0 12px; max-width: 800px; } .hero p { color: #a9b4c6; font-size: 18px; max-width: 720px; }
+.panel { margin-top: -70px; background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden; }
+.top { display: flex; gap: 16px; align-items: end; padding: 22px 24px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+label { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+select { height: 46px; border-radius: 12px; border: 1px solid var(--line); padding: 0 14px; font: 500 15px var(--font); min-width: 380px; max-width: 100%; box-shadow: var(--shadow-sm); }
+.seg { display: inline-flex; padding: 4px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; }
+.seg button { height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 13.5px var(--font); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
+.btn { height: 46px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--brand-700); background: linear-gradient(180deg,#14c08b,var(--brand-600)); color: #fff; font: 600 15px var(--font); cursor: pointer; box-shadow: 0 8px 20px -8px rgba(5,150,105,.7); }
+.btn:disabled { opacity: .7; cursor: progress; } .btn:focus-visible, .seg button:focus-visible, select:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(16,185,129,.3); }
+.note { margin-left: auto; color: var(--muted); font-size: 13.5px; max-width: 320px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; } .col { padding: 22px 24px; min-width: 0; } .col + .col { border-left: 1px solid var(--line); background: #fcfcfd; }
+h4.h { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 14px; }
+.card { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 14px; } .kv b { color: var(--muted); font-weight: 500; }
+.timeline { position: relative; height: 34px; background: #eef0f3; border-radius: 8px; margin: 10px 0 6px; overflow: hidden; }
+.timeline i { position: absolute; top: 0; bottom: 0; } .timeline .out { background: #ef4444; } .timeline .exc { background: repeating-linear-gradient(45deg,#f59e0b,#f59e0b 4px,#fcd34d 4px,#fcd34d 8px); } .timeline .gap { background: #94a3b8; } .timeline .mw { background: rgba(59,130,246,.25); border-left: 1px solid #3b82f6; border-right: 1px solid #3b82f6; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; } .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.verdict { border-radius: 16px; padding: 18px 20px; margin-bottom: 12px; } .verdict.valid { background: linear-gradient(135deg,#ecfdf5,#f0fdf9); border: 1px solid var(--brand-100); } .verdict.invalid { background: var(--red-50); border: 1px solid #fecaca; } .verdict.insufficient { background: var(--amber-50); border: 1px solid #fde68a; }
+.verdict .d { font: 700 12px var(--font); letter-spacing: .08em; text-transform: uppercase; } .verdict .amt { font-size: 40px; font-weight: 800; letter-spacing: -.03em; margin: 2px 0 6px; }
+.verdict.valid .d, .verdict.valid .amt { color: var(--brand-700); } .verdict.invalid .d, .verdict.invalid .amt { color: var(--red-700); } .verdict.insufficient .d, .verdict.insufficient .amt { color: var(--amber-700); }
+.verdict ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; color: var(--ink-2); }
+.log { display: flex; flex-direction: column; gap: 8px; } .line { font-size: 14px; color: var(--muted); padding-left: 12px; border-left: 2px solid var(--line); }
+.rcpt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; font-size: 14px; } .rcpt .t { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .rcpt .t b { font-weight: 650; }
+.chip { font: 600 12px var(--font); padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg-soft); } .chip.confirms { background: var(--brand-50); color: var(--brand-700); border-color: var(--brand-100); } .chip.contradicts { background: var(--red-50); color: var(--red-700); border-color: #fecaca; } .chip.inconclusive, .chip.unusable { background: #f2f4f7; color: #475467; }
+.rcpt .h { font: 11.5px var(--mono); color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rcpt a { color: var(--brand-700); font-weight: 600; text-decoration: none; }
+.blk { background: var(--red-50); color: var(--red-700); border: 1px solid #fecaca; border-radius: 12px; padding: 10px 14px; font-size: 14px; } .blk ul { margin: 4px 0 0; padding-left: 18px; }
+.sim { display: none; margin: 0 24px 16px; padding: 10px 14px; border-radius: 12px; background: var(--amber-50); color: var(--amber-700); border: 1px solid #fde68a; font-size: 14px; font-weight: 500; } .sim.show { display: block; }
+.letter { border-top: 1px solid var(--line); background: var(--bg-soft); padding: 24px; display: none; } .letter.show { display: block; }
+.letter pre { white-space: pre-wrap; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px; font: 14px/1.6 var(--mono); max-height: 460px; overflow: auto; margin: 12px 0 0; }
+.foot { padding: 40px 0; color: var(--muted); font-size: 13.5px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .col + .col { border-left: 0; border-top: 1px solid var(--line); } select { min-width: 0; width: 100%; } .note { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<nav class="nav"><div class="container"><a class="logo" href="/"><i>✓</i>DelayClaim</a><span style="color:#aab4c5;font-size:14px">for networks</span><a class="back" href="/">← Flight delays</a></div></nav>
+<header class="hero"><div class="container">
+  <span class="tag">Telegraph Season II · Use case #44 · Statseeker: Network Service Assurance &amp; Contract Intelligence</span>
+  <h1>Did your network provider deliver what you pay for?</h1>
+  <p>DelayClaim reads your Statseeker monitoring, applies the contract's own rules (maintenance notice, monitoring gaps, claim window, credit tiers), buys independent evidence on Telegraph, and tells you whether a service credit is valid, invalid or can't be established, with a drafted request and every receipt.</p>
+</div></header>
+
+<main class="container">
+  <div class="panel">
+    <div class="top">
+      <div><label for="caseSel">Scenario (simulated Statseeker export, fictional circuit)</label><select id="caseSel"></select></div>
+      <div><label>Evidence</label><div class="seg" role="group" aria-label="Mode"><button type="button" id="mSim" aria-pressed="true">Simulated providers</button><button type="button" id="mLive" aria-pressed="false">Live Telegraph</button></div></div>
+      <button class="btn" id="run" type="button">Check this circuit</button>
+      <p class="note" id="note">Simulated providers: nothing is paid.</p>
+    </div>
+    <div class="sim show" id="simNote">⚠ Monitoring data is simulated in the shape of Statseeker REST API v2.1 exports, because real customer telemetry isn't available. Claims built on it can never be sent.</div>
+    <div class="grid">
+      <section class="col">
+        <h4 class="h">Contract &amp; monitoring</h4>
+        <div class="card"><div class="kv" id="kv"></div></div>
+        <div class="card"><b style="font-size:14px">November 2026, availability</b>
+          <div class="timeline" id="tl" aria-label="Outage timeline"></div>
+          <div class="legend"><span style="--c:#ef4444">Outage counted</span><span style="--c:#f59e0b">Outage excused by maintenance</span><span style="--c:rgba(59,130,246,.5)">Maintenance window</span><span style="--c:#94a3b8">Monitoring gap</span></div>
+        </div>
+        <h4 class="h" style="margin-top:18px">Agent log</h4>
+        <div class="log" id="log"><div class="line">Pick a scenario and press <b>Check this circuit</b>.</div></div>
+      </section>
+      <section class="col">
+        <h4 class="h">Decision</h4>
+        <div id="verdict"></div>
+        <div id="ready"></div>
+      </section>
+    </div>
+    <div class="letter" id="letterWrap"><b>Drafted service-credit request</b><pre id="letter"></pre></div>
+  </div>
+  <p class="foot">Hackathon prototype on Telegraph testnet. Intents bought: <code>CONTRACT_OBLIGATION_AUDIT_GENERAL</code>, <code>SLA_COMPLIANCE_GENERAL</code>. Code and tests: <a href="https://github.com/Alafedoyinsola/delayclaim">github.com/Alafedoyinsola/delayclaim</a>. Not legal advice.</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let cases = [], mode = "sim", config = { node: "" }, es = null;
+
+fetch("/api/sla/cases").then((r) => r.json()).then((d) => {
+  cases = d.cases; config = d;
+  $("caseSel").innerHTML = cases.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("");
+  if (!d.live) { $("mLive").disabled = true; $("mLive").title = "No wallet on this server"; }
+  showCase();
+});
+function setMode(m) { mode = m; $("mSim").setAttribute("aria-pressed", m === "sim"); $("mLive").setAttribute("aria-pressed", m === "live"); $("note").textContent = m === "sim" ? "Simulated providers: nothing is paid." : "Live: buys real evidence on Telegraph testnet (about $0.04 of test USDC)."; }
+$("mSim").onclick = () => setMode("sim"); $("mLive").onclick = () => setMode("live");
+
+function showCase() {
+  const c = cases.find((x) => x.id === $("caseSel").value); if (!c) return;
+  const k = c.contract, mw = k.maintenance.windows;
+  $("kv").innerHTML = [["Provider", k.provider], ["Service", k.service], ["Circuit", k.circuit_id], ["SLA target", `${k.target_pct}% monthly`], ["Monthly fee", `${k.currency} ${k.monthly_fee}`],
+    ["Credit tiers", k.credit_schedule.map((t) => `below ${t.below}% → ${t.credit_pct}%`).join(" · ")], ["Maintenance", `excluded if announced ≥ ${k.maintenance.notice_hours} h ahead`],
+    ["Claim window", `${k.claim_window_days} days`], ["Filed on", c.as_of.slice(0, 10)]].map(([a, b]) => `<b>${esc(a)}</b><span>${esc(b)}</span>`).join("");
+  const p0 = Date.parse(c.period.start), p1 = Date.parse(c.period.end), x = (t) => (100 * (Date.parse(t) - p0) / (p1 - p0)).toFixed(3) + "%";
+  const w = (a, b) => `left:${x(a)};width:max(3px, calc(${x(b)} - ${x(a)}))`;
+  let html = mw.map((m) => `<i class="mw" style="${w(m.start, m.end)}" title="${esc(m.label)}: announced ${esc(m.announced_at.slice(0, 16))}"></i>`).join("");
+  const ev = c.telemetry.data.objects.find((o) => o.type === "event_record").data;
+  let d = null, g = null;
+  for (const e of ev) {
+    if (e.event === "ping_state" && e.state === "down") d = e.time;
+    if (e.event === "ping_state" && e.state === "up" && d) { const ok = mw.some((m) => Date.parse(d) >= Date.parse(m.start) && Date.parse(e.time) <= Date.parse(m.end) && Date.parse(m.start) - Date.parse(m.announced_at) >= k.maintenance.notice_hours * 3.6e6); html += `<i class="${ok ? "exc" : "out"}" style="${w(d, e.time)}" title="Outage ${esc(d.slice(5, 16))} to ${esc(e.time.slice(11, 16))}"></i>`; d = null; }
+    if (e.event === "poller_gap" && e.state === "start") g = e.time;
+    if (e.event === "poller_gap" && e.state === "end" && g) { html += `<i class="gap" style="${w(g, e.time)}" title="Monitoring gap"></i>`; g = null; }
+  }
+  $("tl").innerHTML = html;
+}
+$("caseSel").onchange = showCase;
+
+function line(t) { const d = document.createElement("div"); d.className = "line"; d.textContent = t; $("log").append(d); }
+const H = {
+  step: (e) => line(e.text), decision: (e) => line(e.text), skip: (e) => line(e.text), budget: (e) => line(e.text),
+  "sla-assessment": (e) => {
+    const amt = e.decision === "valid" ? `${e.currency} ${e.credit}` : e.decision === "invalid" ? "No credit" : "Can't tell";
+    $("verdict").innerHTML = `<div class="verdict ${esc(e.decision)}"><div class="d">${esc(e.decision)}</div><div class="amt">${esc(amt)}</div>
+      <div style="font-size:14px">Uptime ${e.uptime_pct}% vs ${e.target_pct}% target · ${e.counted_minutes} min counted · ${e.excluded_minutes} min excused · ${e.gap_minutes} min unmonitored</div>
+      <ul>${e.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
+  },
+  buying: (e) => { const d = document.createElement("div"); d.className = "rcpt"; d.id = "r-" + CSS.escape(e.id); d.innerHTML = `<div class="t"><b>${esc(e.label)}</b><span>${esc(e.provider)}</span><span class="chip">$${e.price.toFixed(2)}</span><span class="chip">paying…</span></div>`; $("log").append(d); },
+  bought: (e) => {
+    const d = document.getElementById("r-" + CSS.escape(e.id)); if (!d) return; const r = e.result || {};
+    const find = e.vote ? `<span class="chip ${esc(e.vote)}">${esc(e.vote)}</span>${typeof r.uptime_pct === "number" ? ` uptime ${r.uptime_pct}%` : ""}` : esc((r.verdict || r.summary || "contract read").toString().slice(0, 60));
+    const v = e.simulated ? "simulated" : `<a target="_blank" rel="noopener" href="${esc(config.node)}/engine/v1/signal/${encodeURIComponent(e.signal_hash)}">Verify ↗</a>`;
+    d.innerHTML = `<div class="t"><b>${esc(e.label)}</b><span>${esc(e.provider)}${e.rank ? " · #" + e.rank : ""}</span><span class="chip">$${(e.price || 0).toFixed(2)}</span> ${find}</div><div class="h">${esc(e.receipt?.receipt_hash || e.signal_hash)} · ${v}</div>`;
+  },
+  failed: (e) => line(`Failed: ${e.text}`),
+  "contract-check": (e) => line(`Independent contract reading ${e.verdict} with the terms applied (${Object.entries(e.checks).map(([k, v]) => `${k} ${v ? "✓" : "?"}`).join(", ")}).`),
+  "sla-consensus": (e) => line(e.text),
+  readiness: (e) => { $("ready").innerHTML = e.ready ? `<div class="card" style="color:#047857">Ready to send once you authorize it.</div>` : `<div class="blk"><b>Not ready to send</b><ul>${e.blockers.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`; },
+  claim: (e) => { $("letter").textContent = e.markdown; $("letterWrap").classList.add("show"); },
+  done: (e) => line(`Done · ${e.purchases} purchases · $${e.spent.toFixed(2)} of $${e.budget.toFixed(2)} budget.`),
+  error: (e) => line(`Error: ${e.text}`),
+};
+$("run").onclick = () => {
+  if (es) es.close();
+  $("log").innerHTML = ""; $("verdict").innerHTML = ""; $("ready").innerHTML = ""; $("letterWrap").classList.remove("show");
+  $("run").disabled = true; $("run").textContent = "Checking…";
+  es = new EventSource(`/api/sla?case=${encodeURIComponent($("caseSel").value)}&mode=${mode === "live" ? "live" : "sim"}`);
+  const finish = () => { es.close(); $("run").disabled = false; $("run").textContent = "Check this circuit"; };
+  es.onmessage = (m) => { const e = JSON.parse(m.data); (H[e.type] || (() => {}))(e); if (e.type === "result" || e.type === "error") finish(); };
+  es.onerror = finish;
+};
+</script>
+</body>
+</html>

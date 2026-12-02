@@ -91,6 +91,18 @@ export function createSimulator(scenario = "weather-excuse") {
       if (intent.startsWith("TRAVEL_DISRUPTION") && s.watch && watchIndex < s.watch.length) {
         // Flight-watch demo: the first calls see the delay growing over time.
         result = { route_or_flight: params.route_or_flight, ...s.watch[watchIndex++] };
+      } else if (intent.startsWith("SLA_COMPLIANCE")) {
+        // Use case #44: two providers confirm the breach, one can't see a private circuit.
+        const sla = [
+          { uptime_pct: 99.41, sla_target_pct: 99.9, compliant: false },
+          { uptime_pct: 99.38, sla_target_pct: 99.9, compliant: false },
+          { uptime_pct: null, sla_target_pct: null, compliant: null, note: "No public data for this circuit; unable to verify." },
+        ][i] ?? { uptime_pct: null, compliant: null };
+        result = { service: params.service, period: params.period, ...sla };
+      } else if (intent.startsWith("CONTRACT_OBLIGATION_AUDIT")) {
+        const t = params.contract || "";
+        result = { verdict: "obligations_found", summary: "Availability SLA with service credits, maintenance exclusion and claim window.",
+          obligations: t.split(/\.\s+/).filter((s) => /guarantees|credit|maintenance|submitted|monitoring/i.test(s)).map((s) => s.trim()), clauses: ["Availability", "Service credits", "Planned maintenance", "Claims"] };
       } else if (intent.startsWith("TRAVEL_DISRUPTION")) {
         const r = s.travel[i];
         if (!r) throw new Error("simulated provider timeout");

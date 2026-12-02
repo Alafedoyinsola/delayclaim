@@ -12,7 +12,8 @@
     "claim": "node src/cli.js",
     "test": "node --test \"test/*.test.js\"",
     "verify-receipts": "node scripts/verify-receipts.js",
-    "results": "node scripts/results.js"
+    "results": "node scripts/results.js",
+    "sla": "node src/sla/cli.js"
   },
   "license": "MIT",
   "dependencies": {

@@ -10,7 +10,8 @@ import { parseArgs } from "node:util";
 import { mkdir, writeFile } from "node:fs/promises";
 import * as telegraph from "./telegraph.js";
 import { createSimulator } from "./simulate.js";
-import { runClaim, validateTrip, TRAVEL_INTENT } from "./agent.js";
+import { runClaim, validateTrip, TRAVEL_INTENT, loadCooldowns, exportCooldowns } from "./agent.js";
+import { existsSync, readFileSync, writeFileSync as writeFileSyncFs, mkdirSync } from "node:fs";
 import { watchFlight } from "./watch.js";
 import { rowsFromResult, appendToLedger } from "./ledger.js";
 import { privateKeyToAccount } from "viem/accounts";
@@ -63,11 +64,16 @@ if (a["dry-run"]) {
 }
 
 const provider = a.simulate ? createSimulator(a.scenario) : telegraph;
+// Providers that took payment and then failed stay skipped across runs (6 h), and every paid failure is logged.
+const COOLDOWNS = "evidence/cooldowns.json", FAILED = "evidence/failed-requests.json";
+if (!provider.simulated && existsSync(COOLDOWNS)) loadCooldowns(JSON.parse(readFileSync(COOLDOWNS, "utf8")));
+const paidFailures = [];
 if (provider.simulated) console.log("\n⚠  SIMULATION: nothing is paid and the data is fake.\n");
 
 const icons = { "watch-start": "👁 ", "watch-trigger": "🚨", "watch-end": "⏹ ", step: "▸", budget: "💰", providers: "📡", buying: "…", bought: "🧾", skip: "↷", failed: "✖", decision: "⚑", consensus: "🤝", assessment: "⚖ ", weather: "🌦", claim: "✉", done: "✔" };
 function emit(e) {
   const i = icons[e.type] || "·";
+  if (e.type === "failed" && e.paid && !e.simulated) paidFailures.push({ at: new Date().toISOString(), intent: e.intent, provider: e.provider, miner_id: e.miner_id, price_usd: e.price, flight: `${trip.flight} ${trip.from}-${trip.to} ${trip.date}`, error: e.text });
   switch (e.type) {
     case "providers": return console.log(`${i} ${e.count} providers serve ${e.intent}. Top ranked: ${e.top.slice(0, 4).map((m) => m.slug).join(", ")}`);
     case "buying": return console.log(`${i} buying ${e.label.toLowerCase()} from ${e.provider}${e.rank ? ` (#${e.rank})` : ""} for $${e.price}`);
@@ -112,6 +118,15 @@ try {
     const wallet = process.env.EVM_PRIVATE_KEY ? privateKeyToAccount(process.env.EVM_PRIVATE_KEY).address : null;
     const added = appendToLedger(rows, { wallet, node: telegraph.NODE });
     console.log(`🧾 ${added} receipt(s) added to evidence/receipts.json (check them with npm run verify-receipts)`);
+  }
+  if (!provider.simulated) {
+    mkdirSync("evidence", { recursive: true });
+    writeFileSyncFs(COOLDOWNS, JSON.stringify(exportCooldowns(), null, 2) + "\n");
+    if (paidFailures.length) {
+      const all = existsSync(FAILED) ? JSON.parse(readFileSync(FAILED, "utf8")) : [];
+      writeFileSyncFs(FAILED, JSON.stringify([...all, ...paidFailures], null, 2) + "\n");
+      console.log(`⚠  ${paidFailures.length} paid request(s) failed upstream; logged in ${FAILED}`);
+    }
   }
   if (result.claim) {
     await writeFile(`${base}.md`, result.claim);
