@@ -108,7 +108,7 @@ Requirements: **Node.js 20+**.
 git clone https://github.com/Alafedoyinsola/delayclaim.git
 cd delayclaim
 npm install
-npm test                 # 50 tests: EU261/UK261 rules, consensus, budget, watch mode, Mission 15 failure cases, receipt hashing, use case #44
+npm test                 # 51 tests: EU261/UK261 rules, consensus, budget, watch mode, Mission 15 failure cases, receipt hashing, use case #44
 ```
 
 ### Try it without a wallet (simulation, clearly labelled)
